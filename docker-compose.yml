@@ -1,3 +1,5 @@
+version: '3.8'
+
 services:
   app:
     build:
@@ -11,5 +13,20 @@ services:
       - /app/node_modules
       - /app/.next
     environment:
-    - NODE_ENV= development
-    - WATCHPACK_POLLING=true
+      - NODE_ENV=development
+      - WATCHPACK_POLLING=true
+      - DATABASE_URL=postgresql://admin:adminpassword@db:5432/tcc_db?schema=public
+    depends_on:
+      - db
+    command: >
+      sh -c "npx prisma db push --accept-data-loss && npm run dev"
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: adminpassword
+      POSTGRES_DB: tcc_db
+    ports:
+      - "5432:5432"
+    restart: unless-stopped

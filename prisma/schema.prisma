@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ----------------------------------------------------------
+// Enums
+// ----------------------------------------------------------
+
+enum Sexo {
+  MASCULINO
+  FEMININO
+  OUTRO
+}
+
+enum StatusAgenda {
+  DISPONIVEL
+  RESERVADO
+  CANCELADO
+  CONCLUIDO
+}
+
+// ----------------------------------------------------------
+// Usuario (tabela base de autenticação/cadastro)
+// ----------------------------------------------------------
+
+model Usuario {
+  id_usuario      String   @id @default(uuid())
+  nome            String
+  sexo            Sexo
+  cep             String
+  rua             String
+  bairro          String
+  cidade          String
+  numero          String
+  data_nascimento DateTime
+  senha           String
+  data_cadastro   DateTime @default(now())
+
+  // Um usuário pode assumir apenas um destes papéis (1:1 opcional)
+  paciente      Paciente?
+  especialista  Especialista?
+  administrador Administrador?
+
+  @@map("usuarios")
+}
+
+// ----------------------------------------------------------
+// Paciente
+// ----------------------------------------------------------
+
+model Paciente {
+  id_paciente String @id @default(uuid())
+  cartao_sus  String @unique
+
+  id_usuario String  @unique
+  usuario    Usuario @relation(fields: [id_usuario], references: [id_usuario], onDelete: Cascade)
+
+  agendamentos Agendamento[]
+
+  @@map("pacientes")
+}
+
+// ----------------------------------------------------------
+// Especialista
+// ----------------------------------------------------------
+
+model Especialista {
+  id_especialista String @id @default(uuid())
+  numero_registro String @unique
+  especialidade   String
+
+  id_usuario String  @unique
+  usuario    Usuario @relation(fields: [id_usuario], references: [id_usuario], onDelete: Cascade)
+
+  agendas Agenda[]
+
+  @@map("especialistas")
+}
+
+// ----------------------------------------------------------
+// Administrador
+// ----------------------------------------------------------
+
+model Administrador {
+  id_administrador String @id @default(uuid())
+
+  id_usuario String  @unique
+  usuario    Usuario @relation(fields: [id_usuario], references: [id_usuario], onDelete: Cascade)
+
+  @@map("administradores")
+}
+
+// ----------------------------------------------------------
+// Agenda (slots/horários disponibilizados por um especialista)
+// ----------------------------------------------------------
+
+model Agenda {
+  id_agenda   String       @id @default(uuid())
+  data        DateTime     @db.Date
+  hora_inicio DateTime
+  hora_fim    DateTime
+  status      StatusAgenda @default(DISPONIVEL)
+
+  id_especialista String
+  especialista    Especialista @relation(fields: [id_especialista], references: [id_especialista], onDelete: Cascade)
+
+  agendamentos Agendamento[]
+
+  @@map("agendas")
+}
+
+// ----------------------------------------------------------
+// Agendamento (reserva de um paciente em um slot de agenda)
+// ----------------------------------------------------------
+
+model Agendamento {
+  id_agendamento String @id @default(uuid())
+
+  id_paciente String
+  paciente    Paciente @relation(fields: [id_paciente], references: [id_paciente], onDelete: Cascade)
+
+  id_agenda String
+  agenda    Agenda @relation(fields: [id_agenda], references: [id_agenda], onDelete: Cascade)
+
+  prontuario Prontuario?
+
+  @@map("agendamentos")
+}
+
+// ----------------------------------------------------------
+// Prontuario (registro clínico gerado a partir de um agendamento)
+// ----------------------------------------------------------
+
+model Prontuario {
+  id_prontuario String @id @default(uuid())
+  analise       String
+  resultados    String
+
+  id_agendamento String      @unique
+  agendamento    Agendamento @relation(fields: [id_agendamento], references: [id_agendamento], onDelete: Cascade)
+
+  @@map("prontuarios")
+}
