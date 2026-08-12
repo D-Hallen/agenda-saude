@@ -1,0 +1,96 @@
+'use client'
+
+import * as React from 'react'
+import {
+  CalendarDays,
+  HeartPulse,
+  LayoutDashboard,
+  LogOut,
+  Stethoscope,
+  UserCog,
+  Users,
+} from 'lucide-react'
+import Link from 'next/link'
+
+import { cn } from '@/lib/utils'
+
+const navItems = [
+  { label: 'Painel', href: '/painel', icon: LayoutDashboard, current: true },
+  { label: 'Agendamentos', href: '#', icon: CalendarDays, current: false },
+  { label: 'Pacientes', href: '#', icon: Users, current: false },
+  { label: 'Especialistas', href: '#', icon: Stethoscope, current: false },
+  { label: 'Administradores', href: '#', icon: UserCog, current: false },
+]
+
+export function Sidebar({
+  open,
+  onNavigate,
+}: {
+  open: boolean
+  onNavigate?: () => void
+}) {
+  return (
+    <>
+      {/* Sobreposição em telas pequenas */}
+      {open && (
+        <button
+          type="button"
+          aria-label="Fechar menu"
+          onClick={onNavigate}
+          className="fixed inset-0 z-30 bg-foreground/50 lg:hidden"
+        />
+      )}
+
+      <aside
+        aria-label="Menu principal"
+        className={cn(
+          'fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-sidebar text-sidebar-foreground transition-transform duration-200 lg:static lg:z-auto lg:translate-x-0',
+          open ? 'translate-x-0' : '-translate-x-full',
+        )}
+      >
+        <div className="flex items-center gap-3 px-6 py-5">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground">
+            <HeartPulse className="size-5" aria-hidden="true" />
+          </span>
+          <div className="flex flex-col leading-tight">
+            <span className="text-base font-semibold">CronoMed</span>
+          </div>
+        </div>
+
+        <nav aria-label="Navegação do painel" className="flex-1 px-3 py-2">
+          <ul className="flex flex-col gap-1">
+            {navItems.map((item) => (
+              <li key={item.label}>
+                <Link
+                  href={item.href}
+                  onClick={onNavigate}
+                  aria-current={item.current ? 'page' : undefined}
+                  className={cn(
+                    'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-sidebar-ring focus-visible:outline-none',
+                    item.current
+                      ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+                      : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground',
+                  )}
+                >
+                  <item.icon className="size-5 shrink-0" aria-hidden="true" />
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="border-t border-sidebar-border p-3">
+          <Link
+            href="/login"
+            onClick={onNavigate}
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground focus-visible:ring-3 focus-visible:ring-sidebar-ring focus-visible:outline-none"
+          >
+            <LogOut className="size-5" aria-hidden="true" />
+            Sair
+          </Link>
+        </div>
+      </aside>
+    </>
+  )
+}
