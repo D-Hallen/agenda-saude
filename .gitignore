@@ -143,3 +143,5 @@ vite.config.ts.timestamp-*
 .vite/
 
 /app/generated/prisma
+
+hash_secret.txt

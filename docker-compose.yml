@@ -4,16 +4,16 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: agenda-saude
+    secrets:
+      - hash_secret
     ports:
       - "3000:3000"
     volumes:
       - .:/app
       - /app/node_modules
       - /app/.next
-    environment:
-      - NODE_ENV=development
-      - WATCHPACK_POLLING=true
-      - DATABASE_URL=postgresql://admin:adminpassword@db:5432/tcc_db?schema=public
+    env_file:
+      - .env
     depends_on:
       - db
     command: >
@@ -28,3 +28,7 @@ services:
     ports:
       - "5432:5432"
     restart: unless-stopped
+
+secrets:
+  hash_secret:
+    file: ./hash_secret.txt
