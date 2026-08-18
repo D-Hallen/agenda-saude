@@ -2,29 +2,81 @@ import {NextRequest, NextResponse} from "next/server";
 import {prisma} from "@/lib/prisma";
 import {bcrypt} from "bcryptjs";
 import {SignJWT} from "jose";
+import {getSecret} from "@/lib/auth-util";
 import fs from 'node:fs'
 
-function getSecret(): Uint8Array {
-  // 1. Tenta ler direto da variável de ambiente (.env)
-  let secret = process.env.HASH_SECRET
+// /login
 
-  // 2. Se não existir no .env, tenta ler do caminho padrão de secrets do Docker
-  if (!secret && fs.existsSync('/run/secrets/hash_secret')) {
+let cachedSecret: Uint8Array | null = null;
+
+export function getSecret(): Uint8Array {
+    if (cachedSecret) return cachedSecret;
+    // 1. Tenta ler direto da variável de ambiente (.env)
+    let secret = process.env.HASH_SECRET
+
+    // 2. Se não existir no .env, tenta ler do caminho padrão de secrets do Docker
+    if (!secret && fs.existsSync('/run/secrets/hash_secret')) {
     try {
-      secret = fs.readFileSync('/run/secrets/hash_secret', 'utf8').trim()
+        secret = fs.readFileSync('/run/secrets/hash_secret', 'utf8').trim()
     } catch (error) {
-      console.error('Erro ao ler arquivo de secret do Docker:', error)
+        console.error('Erro ao ler arquivo Docker', error)
     }
-  }
+    }
 
-  // 3. Se não encontrou em nenhum lugar, lança o erro
-  if (!secret) {
-    throw new Error('❌ ERRO: HASH_SECRET não foi encontrado nem em process.env nem em /run/secrets/hash_secret')
-  }
+    if (!secret || secret.length < 32) {
+    throw new Error('Erro: Chave Inválida')
+    }
 
-  if (secret.length < 32) {
-    throw new Error('❌ AVISO DE SEGURANÇA: HASH_SECRET precisa ter no mínimo 32 caracteres.')
-  }
+    cachedSecret = new TextEncoder().encode(secret);
+    return cachedSecret;
+}
 
-  return new TextEncoder().encode(secret)
+export async function genToken(user: {id: string;}){
+    return await new SignJWT({sub: user.id})
+    .setProtectedHeader({alg: "HS256"})
+    .setIssuedAt()
+    .setExpirationTime("8h")
+    .sign(getSecret());
+}
+
+export async function POST(req: NextRequest ){
+    try{
+        const{cpf, password} = await req.json()
+
+        const user = await prisma.Usuario.findUnique({where: {cpf}});
+
+        if (!user){
+            return NextResponse.json({message: "Credenciais Inválidas"}, {status: 401});
+        }
+
+        const ok = await bcrypt.compare(password, user.senha);
+
+        if (!ok){
+            return NextResponse.json ({message: "Credenciais Inválidas"}, {status: 401});
+        }
+
+        const token = await genToken({ id: user.id });
+
+        // return NextResponse.json({token, user:{id: user.id, cpf: user.cpf}})
+        
+        const response = NextResponse.json({
+            message: "Login realizado com sucesso",
+            user: { id: user.id, cpf: user.cpf },
+        });
+
+        response.cookies.set({
+            name: "auth_token",
+            value: token,
+            httpOnly: true, // Impede acesso via JavaScript (Proteção contra XSS)
+            secure: process.env.NODE_ENV === "production", // Requer HTTPS em produção
+            sameSite: "lax", // Proteção contra CSRF
+            path: "/",
+            maxAge: 60 * 60 * 8, // 8 horas
+            });
+        return response;
+        
+    } catch (error){
+        console.error("Erro durante login de usuário:", error);
+        return NextResponse.json({message:"500 - Erro no Servidor"}, {status: 500});
+    }
 }

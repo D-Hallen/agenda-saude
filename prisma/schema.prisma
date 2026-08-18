@@ -23,6 +23,22 @@ enum StatusAgenda {
   CONCLUIDO
 }
 
+enum Conselho {
+  CRM
+  COREN
+  CRO
+  CRN
+  CRP
+  CREFITO
+}
+
+enum CargoAdmin {
+  COORDENADOR
+  RECEPCAO
+  GESTOR
+  TI
+}
+
 // ----------------------------------------------------------
 // Usuario (tabela base de autenticação/cadastro)
 // ----------------------------------------------------------
@@ -31,12 +47,14 @@ model Usuario {
   id_usuario      String   @id @default(uuid())
   nome            String
   sexo            Sexo
+  cpf             String
   cep             String
   rua             String
   bairro          String
   cidade          String
   numero          String
   data_nascimento DateTime
+  telefone        String?
   senha           String
   data_cadastro   DateTime @default(now())
 
@@ -70,6 +88,7 @@ model Paciente {
 
 model Especialista {
   id_especialista String @id @default(uuid())
+  conselho Conselho
   numero_registro String @unique
   especialidade   String
 
@@ -87,6 +106,7 @@ model Especialista {
 
 model Administrador {
   id_administrador String @id @default(uuid())
+  cargo CargoAdmin
 
   id_usuario String  @unique
   usuario    Usuario @relation(fields: [id_usuario], references: [id_usuario], onDelete: Cascade)
@@ -98,33 +118,35 @@ model Administrador {
 // Agenda (slots/horários disponibilizados por um especialista)
 // ----------------------------------------------------------
 
+// ----------------------------------------------------------
+// Agenda (Horários disponibilizados pelo Especialista)
+// ----------------------------------------------------------
 model Agenda {
-  id_agenda   String       @id @default(uuid())
-  data        DateTime     @db.Date
-  hora_inicio DateTime
-  hora_fim    DateTime
-  status      StatusAgenda @default(DISPONIVEL)
+  id_agenda       String       @id @default(uuid())
+  data_hora       DateTime     // Dia e hora da consulta
+  status          StatusAgenda @default(DISPONIVEL)
 
   id_especialista String
   especialista    Especialista @relation(fields: [id_especialista], references: [id_especialista], onDelete: Cascade)
 
-  agendamentos Agendamento[]
+  // Relação 1:1 - Cada horário na agenda pode ter no máximo UM agendamento
+  agendamento     Agendamento? 
 
   @@map("agendas")
 }
 
 // ----------------------------------------------------------
-// Agendamento (reserva de um paciente em um slot de agenda)
+// Agendamento (A reserva feita pelo Paciente)
 // ----------------------------------------------------------
-
 model Agendamento {
-  id_agendamento String @id @default(uuid())
+  id_agendamento   String   @id @default(uuid())
+  data_solicitacao DateTime @default(now())
 
-  id_paciente String
-  paciente    Paciente @relation(fields: [id_paciente], references: [id_paciente], onDelete: Cascade)
+  id_paciente      String
+  paciente         Paciente @relation(fields: [id_paciente], references: [id_paciente], onDelete: Cascade)
 
-  id_agenda String
-  agenda    Agenda @relation(fields: [id_agenda], references: [id_agenda], onDelete: Cascade)
+  id_agenda        String   @unique
+  agenda           Agenda   @relation(fields: [id_agenda], references: [id_agenda], onDelete: Cascade)
 
   prontuario Prontuario?
 
