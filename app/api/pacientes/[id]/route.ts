@@ -1,0 +1,79 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { z } from "zod";
+
+const updatePacienteSchema = z.object({
+  cartao_sus: z.string().optional(),
+  
+  nome: z.string().optional(),
+  telefone: z.string().optional(),
+  email: z.string().email("E-mail inválido").optional(),
+  cep: z.string().optional(),
+  rua: z.string().optional(),
+  bairro: z.string().optional(),
+  cidade: z.string().optional(),
+  numero: z.string().optional(),
+});
+
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const body = await req.json();
+    const validation = updatePacienteSchema.safeParse(body);
+
+    if (!validation.success) {
+      return NextResponse.json({ message: "Dados inválidos", errors: validation.error.flatten().fieldErrors }, { status: 400 });
+    }
+
+    const { cartao_sus, ...dadosUsuario } = validation.data;
+
+    const pacienteAtualizado = await prisma.paciente.update({
+      where: { id_paciente: id },
+      data: {
+        ...(cartao_sus && { cartao_sus }),
+        usuario: {
+          update: dadosUsuario,
+        },
+      },
+      include: { usuario: { 
+          select: { 
+            nome: true,
+            telefone: true,
+            email: true,
+            cep: true,
+            rua: true,
+            bairro: true,
+            cidade: true,
+            numero: true,
+          } 
+        } },
+    });
+
+    return NextResponse.json({ message: "Paciente atualizado", paciente: pacienteAtualizado });
+  } catch (error) {
+    console.error("Erro ao atualizar paciente:", error);
+    return NextResponse.json({ message: "Erro interno no servidor" }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+
+    const pac = await prisma.paciente.findUnique({ where: { id_paciente: id } });
+    if (!pac) return NextResponse.json({ message: "Paciente não encontrado" }, { status: 404 });
+
+    await prisma.usuario.delete({ where: { id_usuario: pac.id_usuario } });
+
+    return NextResponse.json({ message: "Paciente e seu usuário associado foram removidos" });
+  } catch (error) {
+    console.error("Erro ao excluir paciente:", error);
+    return NextResponse.json({ message: "Erro interno no servidor" }, { status: 500 });
+  }
+}

@@ -15,11 +15,27 @@ function getSecretEdge(): Uint8Array {
 const publicRoutes = ['/login', '/register']
 
 export async function middleware(req: NextRequest) {
+
   const { pathname } = req.nextUrl
 
   // 1. Permite acesso livre às rotas públicas
   if (publicRoutes.includes(pathname)) {
     return NextResponse.next()
+  }
+  const authHeader = req.headers.get('authorization');
+  if (
+    process.env.NODE_ENV === 'development' &&
+    authHeader === 'Bearer DEV_TOKEN_MESTRE_123'
+  ) {
+    // Se as suas rotas usam os headers para saber quem é o usuário logado,
+    // nós injetamos dados mockados aqui para a requisição seguir normalmente.
+    const requestHeaders = new Headers(req.headers);
+    requestHeaders.set('x-user-id', 'COLE_AQUI_UM_UUID_REAL_DO_BANCO'); 
+    requestHeaders.set('x-user-role', 'ADMIN'); 
+
+    return NextResponse.next({
+      request: { headers: requestHeaders },
+    });
   }
 
   // 2. Busca o cookie HttpOnly que criamos no login
