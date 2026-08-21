@@ -113,3 +113,4 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ message: "Erro interno no servidor" }, { status: 500 });
   }
 }
+

@@ -17,7 +17,7 @@ services:
     depends_on:
       - db
     command: >
-      sh -c "npx prisma db push --accept-data-loss && npm run dev"
+      sh -c "npx prisma generate && npx prisma db push --accept-data-loss && npm run dev"
 
   db:
     image: postgres:16
