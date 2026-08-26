@@ -31,8 +31,12 @@ export function getSecret(): Uint8Array {
     return cachedSecret;
 }
 
-export async function genToken(user: {id: string;}){
-    return await new SignJWT({sub: user.id})
+let tipo_usuario = "PACIENTE";
+if (user.administrador) tipo_usuario = "ADMINISTRADOR";
+if (user.especialista) tipo_usuario = "ESPECIALISTA";
+
+export async function genToken(user: {id: string;}, role: string): Promise<string> {
+    return await new SignJWT({sub: user.id, role: role })
     .setProtectedHeader({alg: "HS256"})
     .setIssuedAt()
     .setExpirationTime("8h")

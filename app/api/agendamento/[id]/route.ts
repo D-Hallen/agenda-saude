@@ -9,19 +9,24 @@ export async function GET(
   try {
     const { id } = await params;
 
+    const loggedInUserId = req.headers.get("x-user-id");
+    const loggedInUserRole = req.headers.get("x-user-role");
+    
+    if (!loggedInUserId || !loggedInUserRole) {
+      return NextResponse.json({ message: "Usuário não autenticado" }, { status: 401 });
+    }
+
+
+
     const agendamento = await prisma.agendamento.findUnique({
       where: { id_agendamento: id },
       include: {
-        paciente: {
-          include: {
-            usuario: { select: { nome: true, email: true, telefone: true } }
-          }
-        },
+        paciente: true,
         agenda: {
           include: {
             especialista: {
               include: {
-                usuario: { select: { nome: true } }
+                usuario: { select: { nome: true, id_usuario: true } }
               }
             }
           }
@@ -29,9 +34,17 @@ export async function GET(
         prontuario: true, 
       },
     });
-
+    
     if (!agendamento) {
       return NextResponse.json({ message: "Agendamento não encontrado" }, { status: 404 });
+    }
+
+    if (loggedInUserRole === "PACIENTE" && agendamento?.paciente.id_usuario !== loggedInUserId) {
+      return NextResponse.json({ message: "Acesso negado" }, { status: 403 });
+    }
+
+    if (loggedInUserRole === "ESPECIALISTA" && agendamento?.agenda.especialista.id_usuario !== loggedInUserId) {
+      return NextResponse.json({ message: "Acesso negado" }, { status: 403 });
     }
 
     return NextResponse.json(agendamento, { status: 200 });
@@ -48,23 +61,50 @@ export async function DELETE(
   try {
     const { id } = await params;
 
+    const loggedInUserId = req.headers.get("x-user-id");
+    const loggedInUserRole = req.headers.get("x-user-role");
+    
+    if (!loggedInUserId || !loggedInUserRole) {
+      return NextResponse.json({ message: "Usuário não autenticado" }, { status: 401 });
+    }
+
     // Transação para garantir que a vaga só seja liberada se o agendamento for cancelado
     await prisma.$transaction(async (tx: any) => {
       const agendamento = await tx.agendamento.findUnique({
         where: { id_agendamento: id },
+        include: {
+          paciente: true,
+          agenda: {
+            include: {
+              especialista: {
+                include: {
+                  usuario: { select: { nome: true, id_usuario: true } }
+                }
+              }
+            }
+          }
+        }
       });
 
       if (!agendamento) {
-        throw new Error("Agendamento não encontrado");
+        throw new Error("404");
+      }
+      //Paciente só pode apagar sua própria consulta
+      if (loggedInUserRole === "PACIENTE" && agendamento?.paciente.id_usuario !== loggedInUserId) {
+        throw new Error("403");
+      }
+      //Especialista só pode apagar consulta de sua própria agenda
+      if (loggedInUserRole === "ESPECIALISTA" && agendamento?.agenda.especialista.id_usuario !== loggedInUserId) {
+        throw new Error("403");
       }
 
-      // 1. Libera o horário na tabela Agenda
+      // Libera Agenda
       await tx.agenda.update({
         where: { id_agenda: agendamento.id_agenda },
         data: { status: "DISPONIVEL" },
       });
 
-      // 2. Deleta a reserva
+      // Deleta Agendamento
       await tx.agendamento.delete({
         where: { id_agendamento: id },
       });
@@ -73,8 +113,11 @@ export async function DELETE(
     return NextResponse.json({ message: "Agendamento cancelado e horário liberado com sucesso" }, { status: 200 });
   } catch (error: any) {
     console.error("Erro ao cancelar agendamento:", error);
-    if (error.message === "Agendamento não encontrado") {
-      return NextResponse.json({ message: error.message }, { status: 404 });
+    if (error.message === "404") {
+      return NextResponse.json({ message: "Agendamento não encontrado" }, { status: 404 });
+    }
+    if (error.message === "403") {
+      return NextResponse.json({ message: "Acesso negado" }, { status: 403 });
     }
     return NextResponse.json({ message: "Erro interno no servidor" }, { status: 500 });
   }

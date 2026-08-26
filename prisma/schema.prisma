@@ -47,7 +47,7 @@ model Usuario {
   id_usuario      String   @id @default(uuid())
   nome            String
   sexo            Sexo
-  cpf             String
+  cpf             String @unique
   cep             String
   rua             String
   bairro          String
@@ -72,7 +72,7 @@ model Usuario {
 
 model Paciente {
   id_paciente String @id @default(uuid())
-  cartao_sus  String @unique
+  cartao_sus  String?
 
   id_usuario String  @unique
   usuario    Usuario @relation(fields: [id_usuario], references: [id_usuario], onDelete: Cascade)

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function LoginPage() {
   return (
     <div className="min-h-screen bg-background grid grid-cols-1 md:grid-cols-2">
-      <div className="md:flex min-h-screen w-full bg-primary bg-cover bg-center p-10 justify-center items-center flex flex-row space-x-6">
+      <div className="lg:flex min-h-screen w-full bg-primary bg-cover bg-center p-10 justify-center items-center flex flex-row space-x-6">
         <HeartPulse className="size-14 text-white" aria-hidden="true" />
         <p className="text-white text-center mt-0 font-bold text-2xl">Facilitando o acesso a saúde de qualidade</p>
       </div>
@@ -35,16 +35,13 @@ export default function LoginPage() {
             aria-labelledby="titulo-acesso"
             className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8"
           >
-            <h2 id="titulo-acesso" className="sr-only">
-              Formulário de acesso
-            </h2>
             <LoginForm />
           </section>
 
-          <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+          {/* <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
             <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
             Ambiente oficial. Seus dados são protegidos.
-          </p>
+          </p> */}
         </div>
       </main>
     </div>

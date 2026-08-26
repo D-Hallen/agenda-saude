@@ -16,7 +16,7 @@ export function LoginForm() {
   const [showSenha, setShowSenha] = React.useState(false)
   const [erro, setErro] = React.useState<string | null>(null)
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     setErro(null)
 
@@ -36,6 +36,11 @@ export function LoginForm() {
 
     // Estrutura inicial: navega para o painel administrativo.
     router.push('/painel')
+  }
+
+  function handleRegister(e: React.MouseEvent<HTMLButtonElement>) {
+    e.preventDefault()
+    router.push('/register')
   }
 
   return (
@@ -84,19 +89,27 @@ export function LoginForm() {
         </p>
       )}
 
-      <div className="flex items-center justify-between">
+      {/* <div className="flex items-center justify-between">
         <a
           href="#"
           className="text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
         >
           Esqueci minha senha
         </a>
-      </div>
+      </div> */}
 
       <Button type="submit" size="lg" className="h-11 w-full text-base">
         <LogIn className="size-5" />
         Entrar
       </Button>
+      <div>
+        <p className="text-sm text-muted-foreground py-1 text-center">
+          Não possui uma conta? Registre-se agora
+        </p>
+        <Button type="button" size="lg" className="h-11 w-full text-base" onClick={handleRegister}>
+          Registrar
+        </Button>
+      </div>
     </form>
   )
 }

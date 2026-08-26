@@ -40,8 +40,14 @@ export function CadastroPacienteForm({ onSuccess }: { onSuccess?: () => void }) 
         </Field>
       </div>
 
-      <Field id="pac-sus" label="Cartão Nacional de Saúde (CNS)" hint="Opcional, se disponível.">
-        {(p) => <Input {...p} inputMode="numeric" placeholder="000 0000 0000 0000" />}
+      <Field id="pac-sus" label="Cartão Nacional de Saúde (CNS)">
+        {(p) => (
+          <Input
+           {...p} 
+           inputMode="numeric" 
+           placeholder="000 0000 0000 0000" 
+          />
+        )}
       </Field>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
