@@ -8,12 +8,12 @@ import { maskCPF, maskCEP, onlyDigits, maskCartaoSus, maskPhone } from '@/lib/ma
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Field } from '@/components/ui/field'
-import { Select } from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger,SelectValue } from '@/components/ui/select'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { buscarEndereco } from '@/lib/busca-cep';
 import { validSenha } from '@/lib/valid-senha';
-import { FieldLabel } from '@base-ui/react/field';
+
 
 const Sexo = [
     'MASCULINO',
@@ -21,11 +21,9 @@ const Sexo = [
     'OUTRO'
 ]
 
-const formatDate = (date: Date) => {
-    const year = date.getFullYear()
-    const month = String(date.getMonth() + 1).padStart(2, '0')
-    const day = String(date.getDate()).padStart(2, '0')
-    return `${day}/${month}/${year}`
+const formatDate = (date: string) => {
+    const [ano, mes, dia] = date.split('-')
+    return `${dia}/${mes}/${ano}`
 }
 
 export function RegisterForm() {
@@ -46,10 +44,27 @@ export function RegisterForm() {
     cartao_sus: ''
   })
 
+  const camposObrigatorios = [
+  { key: 'nome', label: 'Nome' },
+  { key: 'sexo', label: 'Sexo' },
+  { key: 'cpf', label: 'CPF' },
+  { key: 'cep', label: 'CEP' },
+  { key: 'rua', label: 'Rua' },
+  { key: 'bairro', label: 'Bairro' },
+  { key: 'cidade', label: 'Cidade' },
+  { key: 'numero', label: 'Número' },
+  { key: 'data_nascimento', label: 'Data de nascimento' },
+  { key: 'senha', label: 'Senha' },
+  { key: 'cartao_sus', label: 'Cartão Nacional de Saúde (CNS)' }
+]
+
   const [showSenha, setShowSenha] = React.useState(false)
   const [showConfirmSenha, setShowConfirmSenha] = React.useState(false)
   const [erro, setErro] = React.useState<string | null>(null)
   const [loading, setLoading] = React.useState(false)
+  
+  const [senhaError, setSenhaError] = React.useState(false)
+  const [confirmaSenhaError, setConfirmaSenhaError] = React.useState(false)
 
   const [confirmSenha, setConfirmSenha] = React.useState('')
 
@@ -90,22 +105,69 @@ export function RegisterForm() {
     }
   }
 
-  function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     setErro(null)
+    setLoading(true)
+
+    const campoVazio = camposObrigatorios.find(({ key }) => {
+      const valor = String(formData[key as keyof typeof formData] ?? '').trim()
+      return valor === ''
+    })
+
+    if (campoVazio) {
+      setErro(`O campo "${campoVazio.label}" é obrigatório.`)
+      return
+    }
 
     if (onlyDigits(formData.cpf).length !== 11) {
       setErro('Informe um CPF válido com 11 dígitos.')
       return
-    }
-    if (!validSenha(formData.senha)) {
-      setErro('Informe uma senha válida.')
-      return
-    }
-
-
+    } 
     
-    router.push('/login')
+    if (!validSenha(formData.senha)) {
+      setErro('Senha inválida: A senha deve ter pelo menos 8 caracteres, incluindo letras maiúsculas, minúsculas e números.')
+      setSenhaError(true)
+      return
+    } else {
+      setSenhaError(false)
+    }
+
+    if (formData.senha !== confirmSenha) {
+      setErro('As senhas não coincidem.')
+      setConfirmaSenhaError(true)
+      setSenhaError(true)
+      return
+    } else {
+      setConfirmaSenhaError(false)
+      setSenhaError(false)
+    }
+
+    try{
+      const response = await fetch ('/api/auth/register',{
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formData)
+      })
+
+      const data = await response.json()
+      if (!response.ok || data.error) {
+        setErro(data.error || 'Ocorreu um erro ao criar a conta.' + (data.message ? ` Detalhes: ${data.message}` : ''))
+        return
+      }
+
+      alert('Conta criada com sucesso! Você será redirecionado para a página de login.')
+      setErro(null)
+      console.log(formData);
+  
+      // router.push('/login')
+    } catch (error) {
+      setErro('Ocorreu um erro ao criar a conta. Tente novamente.' + (error instanceof Error ? ` Detalhes: ${error.message}` : ''))
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -139,18 +201,29 @@ export function RegisterForm() {
             )}
         </Field>
         <Field id="sexo" label="Sexo" required>
-            {(p) => (
-                <Select {...p} defaultValue="">
-                <option value="" disabled>
-                    Selecione o sexo
-                </option>
-                {Sexo.map((e) => (
-                    <option key={e} value={e}>
-                    {e}
-                    </option>
-                ))}
-                </Select>
-            )}
+            {(fieldProps) => (
+              <Select
+                value={formData.sexo}
+                onValueChange={(value) =>
+                  setFormData((prevData) => ({
+                    ...prevData,
+                    sexo: value ? value : '',
+                  }))
+                }
+              >
+                <SelectTrigger id="sexo" className="w-full">
+                  <SelectValue placeholder="Selecione o sexo" />
+                </SelectTrigger>
+                <SelectContent>
+                  {Sexo.map((e) => (
+                    <SelectItem key={e} value={e}>
+                      {e}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )
+          }
         </Field>
             <Field id="data_nascimento" label="Data de Nascimento" required>
                 {(fieldProps) => (
@@ -164,7 +237,7 @@ export function RegisterForm() {
                             />
                             }
                         >
-                            {formData.data_nascimento ? formatDate(new Date(formData.data_nascimento)) : <span>Escolha uma data</span>}
+                            {formData.data_nascimento ? formatDate(formData.data_nascimento) : <span>Escolha uma data</span>}
                         </PopoverTrigger>
                         <PopoverContent className="w-auto p-0">
                             <Calendar 
@@ -190,7 +263,7 @@ export function RegisterForm() {
                 />
             )}
         </Field>
-        <Field id="cartao_sus" label="Cartão Nacional de Saúde (CNS)">
+        <Field id="cartao_sus" label="Cartão Nacional de Saúde (CNS)" required hint="Digite apenas os números do seu cartão SUS.">
             {(fieldProps) => (
                 <Input
                     {...fieldProps}
@@ -219,12 +292,7 @@ export function RegisterForm() {
                 />
                 )}
                 </Field>
-            {loading && (
-                    <div className="flex items-center justify-center">
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        <p>Carregando...</p>
-                    </div>
-                )}
+
             <Field id="cidade" label="Cidade" required>
                 {(fieldProps) => (
                     <Input
@@ -270,12 +338,20 @@ export function RegisterForm() {
                         name="numero"
                         value={formData.numero}
                         onChange={handleChange}
+                        maxLength={10}
                     />
                 )}
             </Field>
         </div>
+
+        {loading && (
+            <div className="flex items-center justify-center">
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <p>Carregando...</p>
+            </div>
+        )}
                     
-        <Field id="senha" label="Senha" required>
+        <Field id="senha" label="Senha" required hint="A senha deve ter no mínimo 8 caracteres, incluindo letras maiúsculas, minúsculas, números e caracteres especiais.">
         {(fieldProps) => (
           <div className="relative">
             <Input
@@ -284,6 +360,7 @@ export function RegisterForm() {
               autoComplete="current-password"
               placeholder="Digite sua senha"
               className="pr-11"
+              aria-invalid={senhaError}
               value={formData.senha}
               onChange={(e) => setFormData((prevData) => ({ ...prevData, senha: e.target.value }))}
             />
@@ -309,6 +386,7 @@ export function RegisterForm() {
               autoComplete="current-password"
               placeholder="Digite sua senha novamente"
               className="pr-11"
+              aria-invalid={confirmaSenhaError}
               value={confirmSenha}
               onChange={(e) => setConfirmSenha(e.target.value)}
             />
@@ -332,7 +410,7 @@ export function RegisterForm() {
       )}
 
 
-      <Button type="submit" size="lg" className="h-11 w-full text-base">
+      <Button type="submit" size="lg" className="h-18 lg:h-11 w-full text-base">
         <LogIn className="size-5" />
         Cadastrar
       </Button>

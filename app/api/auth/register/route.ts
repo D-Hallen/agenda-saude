@@ -1,66 +1,41 @@
+// app/api/auth/register/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { Sexo, Conselho, CargoAdmin } from "@prisma/client";
 
-// Regex para datas no formato YYYY-MM-DD
-const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-
-// 1. Esquema de Validação para a tabela base Usuario
-const baseUsuarioSchema = z.object({
+// 1. Esquema Único Unificado (Sem discriminatedUnion)
+// Todos os campos específicos ficam como opcionais. A rota decide o que fazer com eles.
+const registerSchema = z.object({
+  // Dados Base
   nome: z.string().min(3, "O nome deve ter no mínimo 3 caracteres").trim(),
-  sexo: z.enum(Object.values(Sexo) as [Sexo, ...Sexo[]], {
-    errorMap: () => ({ message: "Sexo inválido" }),
-  }),
+  sexo: z.nativeEnum(Sexo, { errorMap: () => ({ message: "Sexo inválido" }) }),
   cpf: z.string().transform((val) => val.replace(/\D/g, "")).refine((val) => val.length === 11, "CPF deve conter 11 dígitos"),
   cep: z.string().transform((val) => val.replace(/\D/g, "")).refine((val) => val.length === 8, "CEP deve conter 8 dígitos"),
   rua: z.string().min(1, "Rua é obrigatória").trim(),
   bairro: z.string().min(1, "Bairro é obrigatório").trim(),
   cidade: z.string().min(1, "Cidade é obrigatória").trim(),
   numero: z.string().min(1, "Número é obrigatório").trim(),
-  data_nascimento: z.string().refine((val) => dateRegex.test(val), "Data de nascimento deve estar no formato YYYY-MM-DD"),
+  
+  // Correção: Mantendo a coerção nativa para evitar "Invalid Date"
+  data_nascimento: z.coerce.date({ errorMap: () => ({ message: "Data de nascimento inválida." }) }),
   telefone: z.string().transform((val) => val.replace(/\D/g, "")).optional(),
   senha: z.string().min(8, "A senha deve conter no mínimo 8 caracteres"),
-});
 
-// 2. Esquemas específicos para cada Papel
-const pacienteSchema = z.object({
-  tipo_usuario: z.literal("PACIENTE"),
-  cartao_sus: z.string().transform((val) => val.replace(/\D/g, "")).refine((val) => val.length === 15, "Cartão SUS deve conter 15 dígitos"),
+  // Campos Específicos Opcionais
+  cartao_sus: z.string().optional(),
+  conselho: z.nativeEnum(Conselho).optional(),
+  numero_registro: z.string().optional(),
+  especialidade: z.string().optional(),
+  cargo: z.nativeEnum(CargoAdmin).optional(),
 });
-
-const especialistaSchema = z.object({
-  tipo_usuario: z.literal("ESPECIALISTA"),
-  conselho: z.enum(Object.values(Conselho) as [Conselho, ...Conselho[]], {
-    errorMap: () => ({ message: "Conselho inválido" }),
-  }),
-  numero_registro: z.string().min(1, "Número de registro é obrigatório").trim(),
-  especialidade: z.string().min(2, "Especialidade é obrigatória").trim(),
-});
-
-const administradorSchema = z.object({
-  tipo_usuario: z.literal("ADMINISTRADOR"),
-  cargo: z.enum(Object.values(CargoAdmin) as [CargoAdmin, ...CargoAdmin[]], {
-    errorMap: () => ({ message: "Cargo inválido" }),
-  }),
-});
-
-// 3. Schema discriminado unindo todas as possibilidades
-const registerSchema = z.intersection(
-  baseUsuarioSchema,
-  z.discriminatedUnion("tipo_usuario", [
-    pacienteSchema,
-    especialistaSchema,
-    administradorSchema,
-  ])
-);
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
 
-    // Validação inicial do payload
+    // 1. Validação de Formato
     const validation = registerSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
@@ -71,28 +46,45 @@ export async function POST(req: NextRequest) {
 
     const data = validation.data;
 
-    // Verificar se o CPF já está em uso
+    // 2. Inferência de Papel (Segurança Anti-Fraude)
+    let tipo_usuario: "PACIENTE" | "ESPECIALISTA" | "ADMINISTRADOR" | null = null;
+    let cartaoSusLimpo = data.cartao_sus ? data.cartao_sus.replace(/\D/g, "") : null;
+
+    // Deduzimos quem é o usuário com base no que ele enviou
+    if (cartaoSusLimpo && cartaoSusLimpo.length === 15) {
+      tipo_usuario = "PACIENTE";
+    } if (data.conselho && data.numero_registro && data.especialidade) {
+      tipo_usuario = "ESPECIALISTA";
+    } else if (data.cargo) {
+      tipo_usuario = "ADMINISTRADOR";
+    }
+
+    // Se ele não enviou campos suficientes para fechar um perfil, bloqueamos
+    if (!tipo_usuario) {
+      return NextResponse.json(
+        { message: "Não foi possível identificar o perfil. Envie o Cartão SUS válido, os dados do Especialista ou o Cargo de Admin." },
+        { status: 400 }
+      );
+    }
+
+    // 3. Verificação de Duplicidade
     const existingUser = await prisma.usuario.findFirst({
       where: { cpf: data.cpf },
     });
 
     if (existingUser) {
       return NextResponse.json(
-        { message: "Não foi possível concluir o cadastro com os dados informados." },
+        { message: "O CPF informado já está cadastrado no sistema." },
         { status: 409 }
       );
     }
 
-    // Hash da senha com alto fator de custo (12 rounds)
     const saltRounds = 12;
     const hashedPassword = await bcrypt.hash(data.senha, saltRounds);
 
-    // Data de nascimento tipada
-    const birthDate = new Date(data.data_nascimento);
-
-    // Execução Atômica usando Transaction
-    const newUsuario = await prisma.$transaction(async (tx) => {
-      // 1. Criação do Usuário Base
+    // 4. Execução Atômica
+    const newUsuario = await prisma.$transaction(async (tx: any) => {
+      
       const usuario = await tx.usuario.create({
         data: {
           nome: data.nome,
@@ -103,33 +95,33 @@ export async function POST(req: NextRequest) {
           bairro: data.bairro,
           cidade: data.cidade,
           numero: data.numero,
-          data_nascimento: birthDate,
+          data_nascimento: data.data_nascimento, // Usando a data validada e convertida pelo Zod
           telefone: data.telefone,
           senha: hashedPassword,
         },
       });
 
-      // 2. Criação condicional do perfil específico
-      if (data.tipo_usuario === "PACIENTE") {
+      // Criação dinâmica da tabela filha garantindo a tipagem
+      if (tipo_usuario === "PACIENTE") {
         await tx.paciente.create({
           data: {
-            cartao_sus: data.cartao_sus,
+            cartao_sus: cartaoSusLimpo as string,
             id_usuario: usuario.id_usuario,
           },
         });
-      } else if (data.tipo_usuario === "ESPECIALISTA") {
+      } else if (tipo_usuario === "ESPECIALISTA") {
         await tx.especialista.create({
           data: {
-            conselho: data.conselho,
-            numero_registro: data.numero_registro,
-            especialidade: data.especialidade,
+            conselho: data.conselho as Conselho,
+            numero_registro: data.numero_registro as string,
+            especialidade: data.especialidade as string,
             id_usuario: usuario.id_usuario,
           },
         });
-      } else if (data.tipo_usuario === "ADMINISTRADOR") {
+      } else if (tipo_usuario === "ADMINISTRADOR") {
         await tx.administrador.create({
           data: {
-            cargo: data.cargo,
+            cargo: data.cargo as CargoAdmin,
             id_usuario: usuario.id_usuario,
           },
         });
@@ -138,7 +130,6 @@ export async function POST(req: NextRequest) {
       return usuario;
     });
 
-    // Retorno seguro sem expor o hash da senha
     return NextResponse.json(
       {
         message: "Usuário cadastrado com sucesso",
@@ -146,7 +137,7 @@ export async function POST(req: NextRequest) {
           id_usuario: newUsuario.id_usuario,
           nome: newUsuario.nome,
           cpf: newUsuario.cpf,
-          tipo_usuario: data.tipo_usuario,
+          tipo_usuario, // Informamos o tipo que deduzimos
         },
       },
       { status: 201 }
@@ -154,17 +145,13 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("Erro no cadastro de usuário:", error);
 
-    // Trata violações de chave única no Prisma (P2002) sem vazar detalhes internos
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
       return NextResponse.json(
-        { message: "Um ou mais dados informados (ex: Cartão SUS ou Número de Registro) já estão em uso no sistema." },
+        { message: "Um ou mais dados informados já estão em uso no sistema." },
         { status: 409 }
       );
     }
 
-    return NextResponse.json(
-      { message: "Erro interno no servidor" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Erro interno no servidor" }, { status: 500 });
   }
 }
