@@ -160,9 +160,8 @@ export function RegisterForm() {
 
       alert('Conta criada com sucesso! Você será redirecionado para a página de login.')
       setErro(null)
-      console.log(formData);
   
-      // router.push('/login')
+      router.push('/login')
     } catch (error) {
       setErro('Ocorreu um erro ao criar a conta. Tente novamente.' + (error instanceof Error ? ` Detalhes: ${error.message}` : ''))
     } finally {

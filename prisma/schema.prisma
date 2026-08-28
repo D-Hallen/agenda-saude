@@ -63,6 +63,9 @@ model Usuario {
   especialista  Especialista?
   administrador Administrador?
 
+  tentativas_login Int      @default(0)
+  bloqueado_ate DateTime?
+
   @@map("usuarios")
 }
 

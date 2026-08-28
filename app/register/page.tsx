@@ -1,6 +1,10 @@
 import {RegisterForm} from "@/components/auth/register-form";
+import { Metadata } from "next";
 
-
+export const metadata: Metadata = {
+  title: 'Registro de Paciente — AgendaUBS',
+  description: 'Crie sua conta de paciente para acessar o sistema de agendamento da Unidade Básica de Saúde.',
+}
 export default function RegisterPage(){
     return (
         <div className="md:w-full lg:*:w-1/2 flex min-h-dvh flex-col items-center justify-center px-4 py-10">

@@ -1,39 +1,20 @@
 import {NextRequest, NextResponse} from "next/server";
 import {prisma} from "@/lib/prisma";
-import {bcrypt} from "bcryptjs";
 import {SignJWT} from "jose";
 import {getSecret} from "@/lib/auth-util";
 import fs from 'node:fs'
+import bcrypt from 'bcryptjs'
+import { z } from "zod";
 
 // /login
 
 let cachedSecret: Uint8Array | null = null;
 
-export function getSecret(): Uint8Array {
-    if (cachedSecret) return cachedSecret;
-    // 1. Tenta ler direto da variável de ambiente (.env)
-    let secret = process.env.HASH_SECRET
+const loginSchema = z.object({
+  cpf: z.string().transform(val => val.replace(/\D/g, "")),
+  password: z.string().min(1, "A senha é obrigatória"),
+});
 
-    // 2. Se não existir no .env, tenta ler do caminho padrão de secrets do Docker
-    if (!secret && fs.existsSync('/run/secrets/hash_secret')) {
-    try {
-        secret = fs.readFileSync('/run/secrets/hash_secret', 'utf8').trim()
-    } catch (error) {
-        console.error('Erro ao ler arquivo Docker', error)
-    }
-    }
-
-    if (!secret || secret.length < 32) {
-    throw new Error('Erro: Chave Inválida')
-    }
-
-    cachedSecret = new TextEncoder().encode(secret);
-    return cachedSecret;
-}
-
-let tipo_usuario = "PACIENTE";
-if (user.administrador) tipo_usuario = "ADMINISTRADOR";
-if (user.especialista) tipo_usuario = "ESPECIALISTA";
 
 export async function genToken(user: {id: string;}, role: string): Promise<string> {
     return await new SignJWT({sub: user.id, role: role })
@@ -45,34 +26,84 @@ export async function genToken(user: {id: string;}, role: string): Promise<strin
 
 export async function POST(req: NextRequest ){
     try{
-        const{cpf, password} = await req.json()
+        const validation = loginSchema.safeParse(await req.json());
+        if (!validation.success) {
+        return NextResponse.json({ message: "Dados inválidos" }, { status: 400 });
+        }
 
-        const user = await prisma.Usuario.findUnique({where: {cpf}});
+        const { cpf, password } = validation.data;
+
+        const user = await prisma.Usuario.findUnique({
+            where: { cpf },
+            include: {
+                paciente: true,
+                especialista: true,
+                administrador: true,
+            }
+        });
 
         if (!user){
             return NextResponse.json({message: "Credenciais Inválidas"}, {status: 401});
         }
-
+        
+        
+        if (user.bloqueado_ate && user.bloqueado_ate > new Date()) {
+            const minutosRestantes = Math.ceil((user.bloqueado_ate.getTime() - new Date().getTime()) / 60000);
+            return NextResponse.json(
+                { message: `Conta bloqueada por excesso de tentativas. Tente novamente em ${minutosRestantes} minuto(s).` },
+                { status: 429 } // 429 = Too Many Requests
+            );
+        }
         const ok = await bcrypt.compare(password, user.senha);
-
+        
         if (!ok){
+            const nTentativas = user.tentativas_login ? user.tentativas_login + 1 : 1;
+            const bloqueadoAte = nTentativas >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : null; // Bloqueia por 15 minutos após 5 tentativas
+            
+            await prisma.Usuario.update({
+                where: { id_usuario: user.id_usuario },
+                data: {
+                    tentativas_login: nTentativas,
+                    bloqueado_ate: bloqueadoAte,
+                },
+            })
             return NextResponse.json ({message: "Credenciais Inválidas"}, {status: 401});
         }
 
-        const token = await genToken({ id: user.id });
+        // Resetar tentativas de login após sucesso
+        if (user.tentativas_login > 0 || user.bloqueado_ate) {
+            await prisma.Usuario.update({
+                where: { id_usuario: user.id_usuario },
+                data: {
+                    tentativas_login: 0,
+                    bloqueado_ate: null,
+                },
+            });
+        }
+
+        let tipo_usuario = "PACIENTE";
+        if (user.administrador) tipo_usuario = "ADMINISTRADOR";
+        if (user.especialista) tipo_usuario = "ESPECIALISTA";
+
+        const token = await genToken({ id: user.id_usuario }, tipo_usuario);
 
         // return NextResponse.json({token, user:{id: user.id, cpf: user.cpf}})
         
         const response = NextResponse.json({
             message: "Login realizado com sucesso",
-            user: { id: user.id, cpf: user.cpf },
+            user: {
+                id: user.id_usuario, 
+                cpf: user.cpf,
+                nome: user.nome,
+                tipo_usuario
+            },
         });
 
         response.cookies.set({
             name: "auth_token",
             value: token,
-            httpOnly: true, // Impede acesso via JavaScript (Proteção contra XSS)
-            secure: process.env.NODE_ENV === "production", // Requer HTTPS em produção
+            httpOnly: true, 
+            secure: process.env.NODE_ENV === "production", 
             sameSite: "lax", // Proteção contra CSRF
             path: "/",
             maxAge: 60 * 60 * 8, // 8 horas

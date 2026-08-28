@@ -2,8 +2,9 @@
 
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
-import { Eye, EyeOff, LogIn } from 'lucide-react'
-
+import { Eye, EyeOff, Loader2, LogIn } from 'lucide-react'
+import {useAuth} from '../../contexts/AuthContext'
+ 
 import { maskCPF, onlyDigits } from '@/lib/masks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,14 +12,17 @@ import { Field } from '@/components/ui/field'
 
 export function LoginForm() {
   const router = useRouter()
+  const { login } = useAuth()
   const [cpf, setCpf] = React.useState('')
   const [senha, setSenha] = React.useState('')
   const [showSenha, setShowSenha] = React.useState(false)
   const [erro, setErro] = React.useState<string | null>(null)
 
-  function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
+// 1. Transformar a função em async
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setErro(null)
+    setLoading(true)
 
     if (onlyDigits(cpf).length !== 11) {
       setErro('Informe um CPF válido com 11 dígitos.')
@@ -29,19 +33,43 @@ export function LoginForm() {
       return
     }
 
-    if (senha.length < 4) {
-      setErro('Senha inválida.')
-      return
-    }
 
-    // Estrutura inicial: navega para o painel administrativo.
-    router.push('/painel')
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        
+        body: JSON.stringify({ cpf: onlyDigits(cpf), password: senha }), 
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        setErro(data.message || 'Ocorreu um erro ao tentar fazer login.')
+        return 
+      } 
+      
+      // Se você implementou a Context API, chame a função de atualizar os dados aqui (opcional)
+      login(data.user)
+      console.log("Logado!")
+      router.push('/painel')
+      
+    } catch (error) {
+      setErro('Ocorreu um erro de conexão. Tente novamente em alguns segundos.')
+    } finally {
+      setLoading(false)
+    }
   }
+
 
   function handleRegister(e: React.MouseEvent<HTMLButtonElement>) {
     e.preventDefault()
     router.push('/register')
   }
+
+  const [loading, setLoading] = React.useState(false)
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
@@ -98,7 +126,7 @@ export function LoginForm() {
         </a>
       </div> */}
 
-      <Button type="submit" size="lg" className="h-11 w-full text-base">
+      <Button  type="submit" size="lg" className="h-11 w-full text-base">
         <LogIn className="size-5" />
         Entrar
       </Button>
@@ -108,6 +136,7 @@ export function LoginForm() {
         </p>
         <Button type="button" size="lg" className="h-11 w-full text-base" onClick={handleRegister}>
           Registrar
+          {loading ?? (<div> <Loader2 className="mr-2 h-4 w-4 animate-spin" /></div>)}
         </Button>
       </div>
     </form>

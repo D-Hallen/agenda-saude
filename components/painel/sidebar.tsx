@@ -13,6 +13,8 @@ import {
 import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
+import {useAuth} from '../../contexts/AuthContext'
+
 
 const navItems = [
   { label: 'Painel', href: '/painel', icon: LayoutDashboard, current: true },
@@ -29,6 +31,7 @@ export function Sidebar({
   open: boolean
   onNavigate?: () => void
 }) {
+  const {logout} = useAuth()
   return (
     <>
       {/* Sobreposição em telas pequenas */}
@@ -83,7 +86,7 @@ export function Sidebar({
         <div className="border-t border-sidebar-border p-3">
           <Link
             href="/login"
-            onClick={onNavigate}
+            onClick={logout}
             className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground focus-visible:ring-3 focus-visible:ring-sidebar-ring focus-visible:outline-none"
           >
             <LogOut className="size-5" aria-hidden="true" />

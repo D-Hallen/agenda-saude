@@ -38,19 +38,21 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // 4. Segurança: Remover a senha do objeto antes de enviar para o cliente
-    const { senha, ...userWithoutPassword } = user;
+    const { 
+      senha, 
+      tentativas_falhas, 
+      bloqueado_ate,    
+      ...userCleanData 
+    } = user;
 
-    // 5. Facilidade pro Front-end: Determinar explicitamente qual é o perfil do usuário
-    let tipo_usuario = "DESCONHECIDO";
-    if (user.paciente) tipo_usuario = "PACIENTE";
-    else if (user.especialista) tipo_usuario = "ESPECIALISTA";
+    let tipo_usuario = "PACIENTE";
+    if (user.especialista) tipo_usuario = "ESPECIALISTA";
     else if (user.administrador) tipo_usuario = "ADMINISTRADOR";
 
     // Retorna os dados limpos
     return NextResponse.json({
       user: {
-        ...userWithoutPassword,
+        ...userCleanData,
         tipo_usuario,
       },
     });

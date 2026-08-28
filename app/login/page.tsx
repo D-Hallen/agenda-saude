@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function LoginPage() {
   return (
     <div className="min-h-screen bg-background grid grid-cols-1 md:grid-cols-2">
-      <div className="lg:flex min-h-screen w-full bg-primary bg-cover bg-center p-10 justify-center items-center flex flex-row space-x-6">
+      <div className="hidden lg:flex min-h-screen w-full bg-primary bg-cover bg-center p-10 justify-center items-center flex-row space-x-6">
         <HeartPulse className="size-14 text-white" aria-hidden="true" />
         <p className="text-white text-center mt-0 font-bold text-2xl">Facilitando o acesso a saúde de qualidade</p>
       </div>
