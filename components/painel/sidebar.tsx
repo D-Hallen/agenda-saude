@@ -14,14 +14,16 @@ import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
 import {useAuth} from '../../contexts/AuthContext'
+import { usePathname } from 'next/navigation';
+import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from '@/components/ui/dropdown-menu'
 
 
 const navItems = [
-  { label: 'Painel', href: '/painel', icon: LayoutDashboard, current: true },
-  { label: 'Agendamentos', href: '#', icon: CalendarDays, current: false },
-  { label: 'Pacientes', href: '#', icon: Users, current: false },
-  { label: 'Especialistas', href: '#', icon: Stethoscope, current: false },
-  { label: 'Administradores', href: '#', icon: UserCog, current: false },
+  { label: 'Painel', href: '/painel', icon: LayoutDashboard, level: 1 },
+  { label: 'Agendamentos', href: '/painel/agendamentos', icon: CalendarDays, level: 1 },
+  { label: 'Pacientes', href: '/painel/pacientes', icon: Users, level: 2 },
+  { label: 'Especialistas', href: '/painel/especialistas', icon: Stethoscope, level: 3 },
+  { label: 'Administradores', href: '/painel/administradores', icon: UserCog, level: 3 },
 ]
 
 export function Sidebar({
@@ -31,7 +33,10 @@ export function Sidebar({
   open: boolean
   onNavigate?: () => void
 }) {
-  const {logout} = useAuth()
+  const {logout, user} = useAuth()
+
+  const pathname = usePathname()
+  
   return (
     <>
       {/* Sobreposição em telas pequenas */}
@@ -67,10 +72,10 @@ export function Sidebar({
                 <Link
                   href={item.href}
                   onClick={onNavigate}
-                  aria-current={item.current ? 'page' : undefined}
+                  aria-current={pathname === item.href ? 'page' : 'false'}
                   className={cn(
                     'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-sidebar-ring focus-visible:outline-none',
-                    item.current
+                    pathname === item.href
                       ? 'bg-sidebar-accent text-sidebar-accent-foreground'
                       : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground',
                   )}
@@ -84,10 +89,31 @@ export function Sidebar({
         </nav>
 
         <div className="border-t border-sidebar-border p-3">
+          <DropdownMenu>
+            <DropdownMenuTrigger render={
+              <button className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground focus-visible:ring-3 focus-visible:ring-sidebar-ring focus-visible:outline-none w-full">
+                <span className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+                  {user?.nome.split(" ")[0].charAt(0).toUpperCase()}
+                </span>
+                <span className="flex flex-col items-start">
+                  <span className="text-sm font-medium text-sidebar-foreground">{user?.nome.split(" ")[0]}</span>
+                  <span className="text-xs text-sidebar-foreground/80">{user?.tipo_usuario}</span>
+                </span>
+              </button>
+            }/>
+            <DropdownMenuContent >
+              <DropdownMenuItem>
+                <Link href="/perfil">Meu Perfil</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <Link href="/configuracoes">Configurações</Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Link
             href="/login"
             onClick={logout}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground focus-visible:ring-3 focus-visible:ring-sidebar-ring focus-visible:outline-none"
+            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground focus-visible:ring-3 focus-visible:ring-sidebar-ring focus-visible:outline-none"
           >
             <LogOut className="size-5" aria-hidden="true" />
             Sair

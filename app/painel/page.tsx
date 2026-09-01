@@ -17,6 +17,7 @@ import { Modal } from '@/components/ui/modal'
 import { CadastroPacienteForm } from '@/components/painel/cadastro-paciente-form'
 import { CadastroEspecialistaForm } from '@/components/painel/cadastro-especialista-form'
 import { CadastroAdminForm } from '@/components/painel/cadastro-admin-form'
+import {useAuth} from '@/contexts/AuthContext'
 
 type Fluxo = 'paciente' | 'especialista' | 'administrador' | null
 
@@ -51,6 +52,7 @@ const stats = [
 export default function PainelPage() {
   const [fluxo, setFluxo] = React.useState<Fluxo>(null)
   const [confirmacao, setConfirmacao] = React.useState<string | null>(null)
+  const {user, isLoading} = useAuth()
 
   function concluir(mensagem: string) {
     setFluxo(null)
@@ -61,7 +63,7 @@ export default function PainelPage() {
     <div className="mx-auto flex max-w-5xl flex-col gap-8">
       <section>
         <h1 className="text-2xl font-semibold tracking-tight text-foreground text-balance">
-          Bem-vinda, Maria
+          Bem-vind{user?.sexo === 'FEMININO' ? 'a' : 'o'}, {user?.nome || 'Usuário'}
         </h1>
         <p className="mt-1 text-muted-foreground text-pretty">
           Escolha um cadastro para começar ou consulte os números da unidade.

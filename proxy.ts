@@ -48,7 +48,7 @@ const { pathname } = req.nextUrl
   }
 
   const token = req.cookies.get('auth_token')?.value
-  console.log ("PATH:", req.nextUrl.pathname, "| TOKEN:", req.cookies.get('auth_token')?.value) 
+  // console.log ("PATH:", req.nextUrl.pathname, "| TOKEN:", req.cookies.get('auth_token')?.value) 
   if (token && publicRoutes.includes(pathname)) {
     try {
       await jwtVerify(token, getSecretEdge());

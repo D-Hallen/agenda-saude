@@ -6,6 +6,7 @@ interface User {
     id_usuario: string;
     nome: string;
     cpf: string;
+    sexo: 'MASCULINO' | 'FEMININO' | 'OUTRO';
     tipo_usuario: 'PACIENTE' | 'ESPECIALISTA' | 'ADMINISTRADOR';
 }
 

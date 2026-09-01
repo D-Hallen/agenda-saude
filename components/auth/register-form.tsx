@@ -301,6 +301,7 @@ export function RegisterForm() {
                         name="cidade"
                         value={formData.cidade}
                         onChange={handleChange}
+                        maxLength={40}
                     />
                 )}
             </Field>
@@ -313,6 +314,7 @@ export function RegisterForm() {
                         name="bairro"
                         value={formData.bairro}
                         onChange={handleChange}
+                        maxLength={40}
                     />
                 )}
             </Field>
@@ -325,6 +327,7 @@ export function RegisterForm() {
                     name="rua"
                     value={formData.rua}
                     onChange={handleChange}
+                    maxLength={100}
                 />
             )}
             </Field>

@@ -6,6 +6,7 @@ import { Menu } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Sidebar } from '@/components/painel/sidebar'
 
+
 import {useAuth} from '../../contexts/AuthContext'
 
 export function PainelShell({ children }: { children: React.ReactNode }) {
@@ -46,7 +47,7 @@ export function PainelShell({ children }: { children: React.ReactNode }) {
               aria-hidden="true"
               className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
             >
-              MC
+              {isLoading || !user ? 'U' : user?.nome.split(" ")[0].charAt(0).toUpperCase()}
             </span>
           </div>
         </header>

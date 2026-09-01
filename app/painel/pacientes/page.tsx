@@ -1,0 +1,138 @@
+'use client'
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Avatar, AvatarFallback } from "@base-ui/react";
+import { Edit, Loader, PersonStanding, PlusCircle, Search, User } from "lucide-react";
+import { useEffect, useState } from "react";
+
+interface PacienteResponse {
+    pacientes: []
+}
+
+export default function PacientesPage() {
+    const [pacientes, setPacientes] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<String | null>(null);
+    const [page, setPage] = useState(1);
+    const [searchTerm, setSearchTerm] = useState('');
+
+
+    const handleEditpaciente = (id: string) => {
+        // Lógica para editar o paciente com o ID fornecido
+        console.log(`Editar paciente com ID: ${id}`);
+    };
+
+    const fetchPacientes = async (pageNum: number = page, search: string = searchTerm) => {
+         try{
+            setLoading(true)
+            const params = new URLSearchParams({ page: pageNum.toString(), search });
+            if (search) params.append('nome', search);
+            const response = await fetch(`/api/pacientes?${params.toString()}`)
+            if (!response.ok) {
+                throw new Error('Erro ao buscar pacientes')
+            }
+            
+            const data: PacienteResponse = await response.json()
+            console.log('Pacientes:', data.pacientes)
+            if (data){
+                setPacientes(data.pacientes)
+            } else {
+                setPacientes([])
+            }
+        } catch (error : any) {
+            setError(error.message)
+            console.error('Erro ao buscar pacientes:', error)
+        } finally {
+            setLoading(false)
+        }
+    }
+    useEffect (() => {
+        fetchPacientes()
+    }, [])
+    return (
+        <div>
+            <div className="flex grid-cols-2">
+                <Input
+                    type="text"
+                    placeholder="Pesquisar pacientes..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="mb-4 p-2 border h-12 border-gray-300 rounded"
+                    onKeyDown={(e) => {
+                        e.key === 'Enter' && fetchPacientes(1, searchTerm)
+                    }}
+                />
+                <Button onClick={() => fetchPacientes(1, searchTerm)} size="icon-lg" className="ml-4 h-12 w-12 rounded-full">
+                    <Search/>
+                </Button>
+            </div>
+
+            {error && <p className="text-red-500 font-medium">Erro: {error}</p>}
+            {loading ? <Loader className="h-8 w-8 animate-spin" />: pacientes.length === 0 ? (
+                <div className="text-center py-12">
+                    <div className="mx-auto w-24 h-32 bg-muted rounded-full flex items-center justify-center mb-4">
+                    <PersonStanding className="h-8 w-8 text-muted-foreground" />
+                    </div>
+                    <h3 className="text-lg font-medium text-foreground mb-2">Nenhum paciente encontrado</h3>
+                </div>
+                ) : (
+                    pacientes.map ((paciente: any) => (
+                        <div  
+                            key={paciente.id_paciente}
+                            className="group p-4 rounded-xl bg-card border border-border hover:border-border/80 hover:shadow-md transition-all duration-200"
+                        >
+                        <div className="flex items-start justify-between">
+                            <div className="flex items-center space-x-4 flex-1">
+                                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+                                    {paciente.usuario.nome.split(" ")[0].charAt(0).toUpperCase()}
+                                </span>
+
+                                <div className="space-y-3 flex-1">
+                                    <div className="flex items-center gap-3">
+                                    <h3 className="font-semibold text-foreground text-lg">{paciente.usuario.nome}</h3>
+                                    {/* {getStatusBadge(paciente.status)} */}
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-muted-foreground">
+                                    <div className="flex items-center gap-1">
+                                        {/* <Phone className="h-4 w-4" /> */}
+                                        <PlusCircle className="h-4 w-4" />
+                                        <span className="font-medium">Cartão SUS:</span>
+                                        <span>{paciente.cartao_sus}</span>
+                                    </div>
+                                    <div className="flex items-center gap-1">
+                                        <User className="h-4 w-4" />
+                                        <span className="font-medium">CPF:</span>
+                                        <span>{paciente.usuario.cpf}</span>
+                                    </div>
+                                    </div>
+                            </div>
+
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleEditpaciente(paciente.usuario.id)}
+                                className="h-14 text-lg"
+                            >
+                                <Edit className="h-16 w-16 mr-2" />
+                                <span className="hidden lg:block">
+                                    Editar
+                                </span>
+                            </Button>
+                        </div>
+                        </div>
+                        )
+                    ))}
+            </div>
+    )
+}
+
+export function PacientesPageWithLayout() {
+    return (
+        <div className="p-4">
+            <PacientesPage />
+        </div>
+    )
+}

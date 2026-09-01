@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
       where: whereClause,
       include: {
         usuario: {
-          select: { nome: true, cpf: true, telefone: true, data_nascimento: true }
+          select: { nome: true, cpf: true, telefone: true, sexo: true, data_nascimento: true }
         }
       }
     });
