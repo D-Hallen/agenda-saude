@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@base-ui/react";
 import { Edit, Loader, PersonStanding, PlusCircle, Search, User } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { PacienteEditModal } from "@/components/painel/modal/paciente-edit-modal";
 
 interface PacienteResponse {
     pacientes: []
@@ -16,11 +18,14 @@ export default function PacientesPage() {
     const [error, setError] = useState<String | null>(null);
     const [page, setPage] = useState(1);
     const [searchTerm, setSearchTerm] = useState('');
+    const [modalOpen, setModalOpen] = useState(false);
+    const [selectedPaciente, setSelectedPaciente] = useState(null);
 
 
-    const handleEditpaciente = (id: string) => {
+    const handleEditpaciente = (paciente: any) => {
         // Lógica para editar o paciente com o ID fornecido
-        console.log(`Editar paciente com ID: ${id}`);
+        setSelectedPaciente(paciente.id_paciente);
+        setModalOpen(true);
     };
 
     const fetchPacientes = async (pageNum: number = page, search: string = searchTerm) => {
@@ -34,8 +39,8 @@ export default function PacientesPage() {
             }
             
             const data: PacienteResponse = await response.json()
-            console.log('Pacientes:', data.pacientes)
             if (data){
+                // console.log('Pacientes:', data.pacientes)
                 setPacientes(data.pacientes)
             } else {
                 setPacientes([])
@@ -52,6 +57,14 @@ export default function PacientesPage() {
     }, [])
     return (
         <div>
+            {
+                modalOpen && selectedPaciente && (
+                    <PacienteEditModal
+                        pacienteId={selectedPaciente}
+                        onClose={() => setModalOpen(false)}
+                    />
+                )
+            }
             <div className="flex grid-cols-2">
                 <Input
                     type="text"
@@ -113,7 +126,7 @@ export default function PacientesPage() {
                             <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => handleEditpaciente(paciente.usuario.id)}
+                                onClick={() => handleEditpaciente(paciente)}
                                 className="h-14 text-lg"
                             >
                                 <Edit className="h-16 w-16 mr-2" />

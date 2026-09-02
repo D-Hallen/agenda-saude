@@ -26,7 +26,7 @@ export function AuthProvider ({children}: {children: ReactNode}){
     useEffect(() => {
         async function loadUser(){
             try{
-                const response = await fetch ('api/auth/me')
+                const response = await fetch ('/api/auth/me')
 
                 if (response.ok){
                     const data = await response.json()
@@ -45,7 +45,7 @@ export function AuthProvider ({children}: {children: ReactNode}){
     async function logout(){
         setUser(null)
         try {
-            await fetch ('api/auth/logout')
+            await fetch ('/api/auth/logout')
         } catch (error){
             console.log ("Erro ao fazer logout: ", error)
         }

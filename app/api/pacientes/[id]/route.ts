@@ -15,6 +15,38 @@ const updatePacienteSchema = z.object({
   numero: z.string().optional(),
 });
 
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const paciente = await prisma.paciente.findUnique({
+      where: { id_paciente: id },
+      include: {
+        usuario: {
+          select: {
+            nome: true,
+            telefone: true,
+            cep: true,
+            rua: true,
+            bairro: true,
+            cidade: true,
+            numero: true,
+          },
+        },
+      },
+    });
+
+    if (!paciente) return NextResponse.json({ message: "Paciente não encontrado" }, { status: 404 });
+
+    return NextResponse.json({ paciente });
+  } catch (error) {
+    console.error("Erro ao buscar paciente: aaa", error);
+    return NextResponse.json({ message: "Erro interno no servidor" }, { status: 500 });
+  }
+}
+
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }

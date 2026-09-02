@@ -21,7 +21,7 @@ function getSecretEdge(): Uint8Array {
     secret = process.env.HASH_SECRET;
   }
 
-  console.log("SEGREDO: ",secret)
+  // console.log("SEGREDO: ",secret)
   if (!secret || secret.length < 32) {
     throw new Error('HASH_SECRET ausente ou inválido no ambiente')
   }
