@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { buscarEndereco } from "@/lib/busca-cep";
 import { maskCartaoSus, maskCEP, maskCPF, maskPhone, onlyDigits } from "@/lib/masks";
-import { Eye, EyeOff, Loader2, LogIn, X } from "lucide-react";
+import { Eye, EyeOff, Loader2, Save, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const Sexo = [
@@ -42,14 +42,10 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
     })
 
     const [showSenha, setShowSenha] = useState(false)
-    const [showConfirmSenha, setShowConfirmSenha] = useState(false)
     const [erro, setErro] = useState<string | null>(null)
     const [loading, setLoading] = useState(true)
     
     const [senhaError, setSenhaError] = useState(false)
-    const [confirmaSenhaError, setConfirmaSenhaError] = useState(false)
-
-    const [confirmSenha, setConfirmSenha] = useState('')
 
 
     const fetchPaciente = async () => {
@@ -62,19 +58,20 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
             const data = await response.json();
             setPaciente(data.paciente);
             const pac = data.paciente
+            console.log('Paciente buscado:', pac);
             setFormData({
                 nome: pac.usuario.nome || '',
-                sexo: pac.sexo || '',
-                cpf: pac.usuario.cpf || '',
-                cep: pac.usuario.cep || '',
+                sexo: pac.usuario.sexo || '',
+                cpf: maskCPF(pac.usuario.cpf) || '',
+                cep: maskCEP(pac.usuario.cep) || '',
                 rua: pac.usuario.rua || '',
                 bairro: pac.usuario.bairro || '',
                 cidade: pac.usuario.cidade || '',
                 numero: pac.usuario.numero || '',
-                data_nascimento: pac.usuario.data_nascimento || '',
-                telefone: pac.usuario.telefone || '',
-                senha: '', // Não preenche a senha por motivos de segurança
-                cartao_sus: pac.cartao_sus || ''
+                data_nascimento: new Date(pac.usuario.data_nascimento).toISOString().split('T')[0] || '',
+                telefone: maskPhone(pac.usuario.telefone) || '',
+                senha: '', 
+                cartao_sus: maskCartaoSus(pac.cartao_sus) || ''
             });
         } catch (error) {
             console.error('Erro ao buscar paciente:', error);
@@ -126,14 +123,56 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
     }
 
     const handleSubmit = async (e: React.FormEvent) => {
+        try{
+            setLoading(true)
+            e.preventDefault()
+            setErro(null)
+            setSenhaError(false)
+            const {senha, ...rest} = formData
+            const formattedFormData = {
+                ...formData,
+                cpf: onlyDigits(formData.cpf),
+                cep: onlyDigits(formData.cep),
+                telefone: onlyDigits(formData.telefone),
+                cartao_sus: onlyDigits(formData.cartao_sus),
+                data_nascimento: formData.data_nascimento ? new Date(formData.data_nascimento).toISOString() : null
+            }
 
+            const response = await fetch(`/api/pacientes/${pacienteId}`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formattedFormData)
+            })
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                if (errorData.errors && errorData.errors.senha) {
+                    setSenhaError(true);
+                    setErro(errorData.errors.senha[0]);
+                } else {
+                    setErro(errorData.message || 'Erro ao atualizar paciente');
+                }
+            } else {
+                onClose()
+            }  
+        } catch (error) {
+            console.error('Erro ao atualizar paciente:', error)
+            setErro('Erro ao atualizar paciente. Por favor, tente novamente.')
+        } finally {
+            setLoading(false)
+        }
     }
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/20">
             <div className="bg-background p-6 rounded-lg shadow-lg" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-                <div className="flex flex-row justify-between">
-                    <h1 className="text-primary font-medium text-lg">Editar usuário</h1>
+                <div className="flex flex-row justify-between mb-2">
+                    <div>
+                        <h1 className="text-primary font-medium text-lg">Editar usuário</h1>
+                        <h2 className="text-muted-foreground text-sm">Edite as informações do usuário conforme desejado</h2>
+                    </div>
                     <Button className={"rounded-full hover:bg-primary/90"} 
                       size={"icon-lg"} 
                       onClick={onClose}>
@@ -151,7 +190,7 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                     )
                 }
                 <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5 ">
-                    <Field id="nome" label="Nome" required>
+                    <Field id="nome" label="Nome">
                         {(fieldProps) => (
                             <Input 
                                 {...fieldProps}
@@ -166,7 +205,7 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
 
                     </Field>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        <Field id="cpf" label="CPF" required hint="Digite apenas os números do seu CPF.">
+                        <Field id="cpf" label="CPF" hint="Digite apenas os números do seu CPF.">
                             {(fieldProps) => (
                             <Input
                                 {...fieldProps}
@@ -179,7 +218,7 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                             />
                             )}
                         </Field>
-                        <Field id="sexo" label="Sexo" required>
+                        <Field id="sexo" label="Sexo">
                             {(fieldProps) => (
                             <Select
                                 value={formData.sexo}
@@ -204,7 +243,7 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                             )
                         }
                         </Field>
-                            <Field id="data_nascimento" label="Data de Nascimento" required>
+                            <Field id="data_nascimento" label="Data de Nascimento">
                                 {(fieldProps) => (
                                     <Popover>
                                         <PopoverTrigger
@@ -242,7 +281,7 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                                 />
                             )}
                         </Field>
-                        <Field id="cartao_sus" label="Cartão Nacional de Saúde (CNS)" required hint="Digite apenas os números do seu cartão SUS.">
+                        <Field id="cartao_sus" label="Cartão Nacional de Saúde (CNS)" hint="Digite apenas os números do seu cartão SUS.">
                             {(fieldProps) => (
                                 <Input
                                     {...fieldProps}
@@ -258,7 +297,7 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                     </div>
 
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                            <Field id="cep" label="CEP" required>
+                            <Field id="cep" label="CEP">
                                 {(fieldProps) => (
                                 <Input
                                     {...fieldProps}
@@ -272,7 +311,7 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                                 )}
                                 </Field>
 
-                            <Field id="cidade" label="Cidade" required>
+                            <Field id="cidade" label="Cidade">
                                 {(fieldProps) => (
                                     <Input
                                         {...fieldProps}
@@ -285,7 +324,7 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                                     />
                                 )}
                             </Field>
-                            <Field id="bairro" label="Bairro" required>
+                            <Field id="bairro" label="Bairro">
                                 {(fieldProps) => (
                                     <Input
                                         {...fieldProps}
@@ -298,7 +337,7 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                                     />
                                 )}
                             </Field>
-                            <Field id="rua" label="Rua" required className="sm:col-span-2">
+                            <Field id="rua" label="Rua" className="sm:col-span-2">
                                 {(fieldProps) => (
                                 <Input
                                     {...fieldProps}
@@ -311,7 +350,7 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                                 />
                             )}
                             </Field>
-                            <Field id="numero" label="Número" required className="sm:col-span-1">
+                            <Field id="numero" label="Número" className="sm:col-span-1">
                                 {(fieldProps) => (
                                     <Input
                                         {...fieldProps}
@@ -333,14 +372,14 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                             </div>
                         )}
                                     
-                        <Field id="senha" label="Senha" required hint="A senha deve ter no mínimo 8 caracteres, incluindo letras maiúsculas, minúsculas, números e caracteres especiais.">
+                        <Field id="senha" label="Senha" hint="A senha deve ter no mínimo 8 caracteres, incluindo letras maiúsculas, minúsculas, números e caracteres especiais.">
                         {(fieldProps) => (
                         <div className="relative">
                             <Input
                             {...fieldProps}
                             type={showSenha ? 'text' : 'password'}
                             autoComplete="current-password"
-                            placeholder="Digite sua senha"
+                            placeholder="Digite a nova senha"
                             className="pr-11"
                             aria-invalid={senhaError}
                             value={formData.senha}
@@ -358,32 +397,6 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                         </div>
                         )}
                     </Field>
-                    
-                    <Field id="confirm-senha" label="Confirmar Senha" required>
-                        {(fieldProps) => (
-                        <div className="relative">
-                            <Input
-                            {...fieldProps}
-                            type={showConfirmSenha ? 'text' : 'password'}
-                            autoComplete="current-password"
-                            placeholder="Digite sua senha novamente"
-                            className="pr-11"
-                            aria-invalid={confirmaSenhaError}
-                            value={confirmSenha}
-                            onChange={(e) => setConfirmSenha(e.target.value)}
-                            />
-                            <button
-                            type="button"
-                            onClick={() => setShowConfirmSenha((v) => !v)}
-                            aria-label={showConfirmSenha ? 'Ocultar senha' : 'Mostrar senha'}
-                            aria-pressed={showConfirmSenha}
-                            className="absolute top-1/2 right-2 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
-                            >
-                            {showConfirmSenha ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
-                            </button>
-                        </div>
-                        )}
-                    </Field>
 
                     {erro && (
                         <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -393,8 +406,8 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
 
 
                     <Button type="submit" size="lg" className="h-18 lg:h-11 w-full text-base">
-                        <LogIn className="size-5" />
-                        Cadastrar
+                        <Save className="h-4 w-4" />
+                        Salvar Alterações
                     </Button>
 
                     </form>

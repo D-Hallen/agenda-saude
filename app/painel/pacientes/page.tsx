@@ -2,11 +2,10 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback } from "@base-ui/react";
 import { Edit, Loader, PersonStanding, PlusCircle, Search, User } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useAuth } from "@/contexts/AuthContext";
 import { PacienteEditModal } from "@/components/painel/modal/paciente-edit-modal";
+import { Metadata } from "next";
 
 interface PacienteResponse {
     pacientes: []

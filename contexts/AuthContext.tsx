@@ -45,7 +45,12 @@ export function AuthProvider ({children}: {children: ReactNode}){
     async function logout(){
         setUser(null)
         try {
-            await fetch ('/api/auth/logout')
+            const response = await fetch ('/api/auth/logout', {
+                method: 'POST',
+            })
+            // if (response.ok){
+            //     window.location.href = '/login'
+            // }
         } catch (error){
             console.log ("Erro ao fazer logout: ", error)
         }

@@ -38,6 +38,15 @@ export function maskCEP(value: string): string {
     .replace(/(\d{5})(\d)/, '$1-$2')
 }
 
+export function maskRegistro(value: string): string {
+  const clean = value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8);
+
+  const numeros = clean.slice(0, 6).replace(/\D/g, '');
+  const letras = clean.slice(6, 8).replace(/[^a-zA-Z]/g, '').toUpperCase();
+
+  return letras ? `${numeros}-${letras}` : numeros;
+}
+
 export function onlyDigits(value: string): string {
   return value.replace(/\D/g, '')
 }
