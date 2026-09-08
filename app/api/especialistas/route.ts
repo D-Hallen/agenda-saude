@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
       include: {
         // Traz os dados básicos do usuário, omitindo a senha por segurança
         usuario: {
-          select: { nome: true, sexo: true, telefone: true, cidade: true }
+          select: { nome: true, cpf: true, telefone: true, sexo: true, data_nascimento: true }
         }
       }
     });

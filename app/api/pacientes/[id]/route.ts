@@ -8,7 +8,6 @@ const updatePacienteSchema = z.object({
   
   nome: z.string().optional(),
   telefone: z.string().optional(),
-  email: z.string().email("E-mail inválido").optional(),
   cep: z.string().optional(),
   rua: z.string().optional(),
   bairro: z.string().optional(),

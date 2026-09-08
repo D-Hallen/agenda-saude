@@ -23,6 +23,7 @@ const formatDate = (date: string) => {
 }
 
 
+
 export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string, onClose: () => void }) {
 
     const [paciente, setPaciente] = useState<any>(null)
@@ -129,13 +130,16 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
             setErro(null)
             setSenhaError(false)
             const {senha, ...rest} = formData
-            const formattedFormData = {
-                ...formData,
+            const formattedFormData: Record<string, any> = {
+                ...rest,
                 cpf: onlyDigits(formData.cpf),
                 cep: onlyDigits(formData.cep),
                 telefone: onlyDigits(formData.telefone),
                 cartao_sus: onlyDigits(formData.cartao_sus),
                 data_nascimento: formData.data_nascimento ? new Date(formData.data_nascimento).toISOString() : null
+            }
+            if (senha && senha.trim() !== "") {
+                formattedFormData.senha = senha;
             }
 
             const response = await fetch(`/api/pacientes/${pacienteId}`, {
@@ -243,29 +247,29 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                             )
                         }
                         </Field>
-                            <Field id="data_nascimento" label="Data de Nascimento">
-                                {(fieldProps) => (
-                                    <Popover>
-                                        <PopoverTrigger
-                                            render={
-                                            <Button
-                                                variant="outline"
-                                                data-empty={!formData.data_nascimento}
-                                                className="justify-start text-left font-normal text-md h-11 data-[empty=true]:text-muted-foreground"
-                                            />
-                                            }
-                                        >
-                                            {formData.data_nascimento ? formatDate(formData.data_nascimento) : <span>Escolha uma data</span>}
-                                        </PopoverTrigger>
-                                        <PopoverContent className="w-auto p-0">
-                                            <Calendar 
-                                                mode="single" 
-                                                onSelect={handleDataNascimentoChange}
-                                                captionLayout="dropdown" />
-                                        </PopoverContent>
-                                    </Popover>
-                                )}
-                            </Field>
+                        <Field id="data_nascimento" label="Data de Nascimento">
+                            {(fieldProps) => (
+                                <Popover>
+                                    <PopoverTrigger
+                                        render={
+                                        <Button
+                                            variant="outline"
+                                            data-empty={!formData.data_nascimento}
+                                            className="justify-start text-left font-normal text-md h-11 data-[empty=true]:text-muted-foreground"
+                                        />
+                                        }
+                                    >
+                                        {formData.data_nascimento ? formatDate(formData.data_nascimento) : <span>Escolha uma data</span>}
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0">
+                                        <Calendar 
+                                            mode="single" 
+                                            onSelect={handleDataNascimentoChange}
+                                            captionLayout="dropdown" />
+                                    </PopoverContent>
+                                </Popover>
+                            )}
+                        </Field>
                     </div>
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

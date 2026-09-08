@@ -5,8 +5,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { Sexo, Conselho, CargoAdmin } from "@prisma/client";
 
-// 1. Esquema Único Unificado (Sem discriminatedUnion)
-// Todos os campos específicos ficam como opcionais. A rota decide o que fazer com eles.
+
 const registerSchema = z.object({
   // Dados Base
   nome: z.string().min(3, "O nome deve ter no mínimo 3 caracteres").trim(),

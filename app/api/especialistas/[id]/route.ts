@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import bcrypt from "bcryptjs";
 
 const updateEspecialistaSchema = z.object({
   especialidade: z.string().optional(),
@@ -9,12 +10,14 @@ const updateEspecialistaSchema = z.object({
   
   nome: z.string().optional(),
   telefone: z.string().optional(),
-  email: z.string().email("E-mail inválido").optional(),
   cep: z.string().optional(),
   rua: z.string().optional(),
   bairro: z.string().optional(),
   cidade: z.string().optional(),
   numero: z.string().optional(),
+  sexo: z.enum(["MASCULINO", "FEMININO", "OUTRO"]).optional(),
+  data_nascimento: z.string().optional(),
+  senha: z.string().optional(),
 });
 
 export async function PATCH(
@@ -29,8 +32,13 @@ export async function PATCH(
     if (!validation.success) {
       return NextResponse.json({ message: "Dados inválidos", errors: validation.error.flatten().fieldErrors }, { status: 400 });
     }
+    const saltRounds = 12;
+    if (validation.data.senha) {
+      const hashedPassword = await bcrypt.hash(validation.data.senha, saltRounds);
+      validation.data.senha = hashedPassword;
+    }
 
-    const { especialidade, numero_registro, conselho, ...dadosUsuario } = validation.data;
+    const { especialidade, numero_registro, conselho, senha, ...dadosUsuario } = validation.data;
 
     const especialistaAtualizado = await prisma.especialista.update({
       where: { id_especialista: id },
@@ -46,12 +54,13 @@ export async function PATCH(
           select: { 
             nome: true,
             telefone: true,
-            email: true,
             cep: true,
             rua: true,
             bairro: true,
             cidade: true,
             numero: true,
+            sexo: true,
+            data_nascimento: true,
           } 
         } },
     });
@@ -79,6 +88,41 @@ export async function DELETE(
     return NextResponse.json({ message: "Especialista e seu usuário associado foram removidos" });
   } catch (error) {
     console.error("Erro ao excluir especialista:", error);
+    return NextResponse.json({ message: "Erro interno no servidor" }, { status: 500 });
+  }
+}
+
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const especialista = await prisma.especialista.findUnique({
+      where: { id_especialista: id },
+      include: {
+        usuario: {
+          select: {
+            nome: true,
+            telefone: true,
+            cpf: true,
+            cep: true,
+            rua: true,
+            bairro: true,
+            cidade: true,
+            numero: true,
+            sexo: true,
+            data_nascimento: true,
+          },
+        },
+      },
+    });
+
+    if (!especialista) return NextResponse.json({ message: "Especialista não encontrado" }, { status: 404 });
+
+    return NextResponse.json({ especialista });
+  } catch (error) {
+    console.error("Erro ao buscar paciente:", error);
     return NextResponse.json({ message: "Erro interno no servidor" }, { status: 500 });
   }
 }

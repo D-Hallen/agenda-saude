@@ -2,9 +2,10 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Edit, Loader, PersonStanding, Plus, PlusCircle, Search, User } from "lucide-react";
+import { ClipboardPlus, Edit, Loader, PersonStanding, Plus, PlusCircle, Search, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import {CadastroEspecialistaForm} from "@/components/painel/cadastro-especialista-form";
+import { EspecialistaEditModal } from "@/components/painel/modal/especialista-edit-modal";
 
 interface EspecialistaResponse {
     especialistas: []
@@ -68,6 +69,10 @@ export default function EspecialistasPage() {
                 modalCadastroOpen && (
                     <CadastroEspecialistaForm
                         onClose={() => setModalCadastroOpen(false)}
+                        onSuccess={() => {
+                            setModalCadastroOpen(false);
+                            fetchEspecialistas(1, searchTerm); // Atualiza a lista de especialistas após o cadastro
+                        }}
                     />
                 )
             }
@@ -105,7 +110,6 @@ export default function EspecialistasPage() {
                             key={especialista.id_especialista}
                             className="group p-4 rounded-xl bg-card border border-border hover:border-border/80 hover:shadow-md transition-all duration-200"
                         >
-                        <div className="flex items-start justify-between">
                             <div className="flex items-center space-x-4 flex-1">
                                 <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
                                     {especialista.usuario.nome.split(" ")[0].charAt(0).toUpperCase()}
@@ -122,29 +126,27 @@ export default function EspecialistasPage() {
                                     <div className="flex items-center gap-1">
                                         {/* <Phone className="h-4 w-4" /> */}
                                         <PlusCircle className="h-4 w-4" />
-                                        <span className="font-medium">Cartão SUS:</span>
-                                        <span>{especialista.cartao_sus}</span>
+                                        <span className="font-medium">Especialidade:</span>
+                                        <span>{especialista.especialidade}</span>
                                     </div>
                                     <div className="flex items-center gap-1">
-                                        <User className="h-4 w-4" />
-                                        <span className="font-medium">CPF:</span>
-                                        <span>{especialista.usuario.cpf}</span>
+                                        <ClipboardPlus className="h-4 w-4"/>
+                                        <span className="font-medium">Registro:</span>
+                                        <span>{especialista.numero_registro}</span>
                                     </div>
                                     </div>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => handleEditespecialista(especialista)}
+                                    className="h-14 text-lg"
+                                >
+                                    <Edit className="h-16 w-16 mr-2" />
+                                    <span className="hidden lg:block">
+                                        Editar
+                                    </span>
+                                </Button>
                             </div>
-
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleEditespecialista(especialista)}
-                                className="h-14 text-lg"
-                            >
-                                <Edit className="h-16 w-16 mr-2" />
-                                <span className="hidden lg:block">
-                                    Editar
-                                </span>
-                            </Button>
-                        </div>
                         </div>
                         )
                     ))}

@@ -94,34 +94,31 @@ export default function PacientesPage() {
                             key={paciente.id_paciente}
                             className="group p-4 rounded-xl bg-card border border-border hover:border-border/80 hover:shadow-md transition-all duration-200"
                         >
-                        <div className="flex items-start justify-between">
-                            <div className="flex items-center space-x-4 flex-1">
-                                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-                                    {paciente.usuario.nome.split(" ")[0].charAt(0).toUpperCase()}
-                                </span>
+                        <div className="flex items-center space-x-4 flex-1">
+                            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+                                {paciente.usuario.nome.split(" ")[0].charAt(0).toUpperCase()}
+                            </span>
 
-                                <div className="space-y-3 flex-1">
-                                    <div className="flex items-center gap-3">
-                                    <h3 className="font-semibold text-foreground text-lg">{paciente.usuario.nome}</h3>
-                                    {/* {getStatusBadge(paciente.status)} */}
-                                    </div>
+                            <div className="space-y-3 flex-1">
+                                <div className="flex items-center gap-3">
+                                <h3 className="font-semibold text-foreground text-lg">{paciente.usuario.nome}</h3>
+                                {/* {getStatusBadge(paciente.status)} */}
                                 </div>
-
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-muted-foreground">
-                                    <div className="flex items-center gap-1">
-                                        {/* <Phone className="h-4 w-4" /> */}
-                                        <PlusCircle className="h-4 w-4" />
-                                        <span className="font-medium">Cartão SUS:</span>
-                                        <span>{paciente.cartao_sus}</span>
-                                    </div>
-                                    <div className="flex items-center gap-1">
-                                        <User className="h-4 w-4" />
-                                        <span className="font-medium">CPF:</span>
-                                        <span>{paciente.usuario.cpf}</span>
-                                    </div>
-                                    </div>
                             </div>
 
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-muted-foreground">
+                                <div className="flex items-center gap-1">
+                                    {/* <Phone className="h-4 w-4" /> */}
+                                    <PlusCircle className="h-4 w-4" />
+                                    <span className="font-medium">Cartão SUS:</span>
+                                    <span>{paciente.cartao_sus}</span>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                    <User className="h-4 w-4" />
+                                    <span className="font-medium">CPF:</span>
+                                    <span>{paciente.usuario.cpf}</span>
+                                </div>
+                                </div>
                             <Button
                                 variant="outline"
                                 size="sm"
