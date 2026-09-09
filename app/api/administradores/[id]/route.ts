@@ -27,7 +27,7 @@ export async function PATCH(
     if (!validation.success) {
       return NextResponse.json({ message: "Dados inválidos", errors: validation.error.flatten().fieldErrors }, { status: 400 });
     }
-
+    console.log(validation.data)
     const {cargoAdmin, ...dadosUsuario } = validation.data;
 
     const adminAtualizado = await prisma.administrador.update({
@@ -42,7 +42,7 @@ export async function PATCH(
           select: { 
             nome: true,
             telefone: true,
-            email: true,
+            cpf: true,
             cep: true,
             rua: true,
             bairro: true,
@@ -74,6 +74,42 @@ export async function DELETE(
     return NextResponse.json({ message: "Administrador removido com sucesso" });
   } catch (error) {
     console.error("Erro ao excluir administrador:", error);
+    return NextResponse.json({ message: "Erro interno no servidor" }, { status: 500 });
+  }
+}
+
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+
+    const admin = await prisma.administrador.findUnique({
+      where: { id_administrador: id },
+      include: {
+        usuario: {
+          select: {
+            nome: true,
+            telefone: true,
+            cpf: true,
+            cep: true,
+            rua: true,
+            bairro: true,
+            cidade: true,
+            numero: true,
+            sexo: true,
+            data_nascimento: true,
+          },
+        },
+      },
+    });
+
+    if (!admin) return NextResponse.json({ message: "Administrador não encontrado" }, { status: 404 });
+
+    return NextResponse.json({ administrador: admin });
+  } catch (error) {
+    console.error("Erro ao buscar administrador:", error);
     return NextResponse.json({ message: "Erro interno no servidor" }, { status: 500 });
   }
 }
