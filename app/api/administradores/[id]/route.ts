@@ -27,6 +27,7 @@ export async function PATCH(
     if (!validation.success) {
       return NextResponse.json({ message: "Dados inválidos", errors: validation.error.flatten().fieldErrors }, { status: 400 });
     }
+
     console.log(validation.data)
     const {cargoAdmin, ...dadosUsuario } = validation.data;
 
@@ -65,9 +66,15 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    const body = await req.json();
 
+    const userId = body.userId; 
     const admin = await prisma.administrador.findUnique({ where: { id_administrador: id } });
     if (!admin) return NextResponse.json({ message: "Administrador não encontrado" }, { status: 404 });
+
+    if(userId == admin.id_usuario){
+      return NextResponse.json({message: "Erro: O Usuário não pode se deletar"}, {status: 400})
+    }
 
     await prisma.usuario.delete({ where: { id_usuario: admin.id_usuario } });
 

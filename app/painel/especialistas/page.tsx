@@ -61,7 +61,10 @@ export default function EspecialistasPage() {
                 modalEditOpen && selectedEspecialista && (
                     <EspecialistaEditModal
                         especialistaId={selectedEspecialista}
-                        onClose={() => setModalEditOpen(false)}
+                        onClose={() => {
+                            setModalEditOpen(false)
+                            fetchEspecialistas(1, searchTerm);
+                        }}
                     />
                 )
             }

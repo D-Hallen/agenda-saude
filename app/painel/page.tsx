@@ -16,8 +16,9 @@ import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { CadastroPacienteForm } from '@/components/painel/cadastro-paciente-form'
 import { CadastroEspecialistaForm } from '@/components/painel/cadastro-especialista-form'
-import { CadastroAdminForm } from '@/components/painel/cadastro-admin-form'
+
 import {useAuth} from '@/contexts/AuthContext'
+import { CadastroAdministradorForm } from '@/components/painel/cadastro-administrador-form';
 
 type Fluxo = 'paciente' | 'especialista' | 'administrador' | null
 
@@ -165,7 +166,8 @@ export default function PainelPage() {
         title="Cadastro de Paciente"
         description="Preencha os dados de identificação e contato."
       >
-        <CadastroPacienteForm onSuccess={() => concluir('Paciente cadastrado com sucesso.')} />
+        <CadastroPacienteForm onSuccess={() => concluir('Paciente cadastrado com sucesso.')}
+        onClose={() => setFluxo(null)} />
       </Modal>
 
       <Modal
@@ -176,6 +178,7 @@ export default function PainelPage() {
       >
         <CadastroEspecialistaForm
           onSuccess={() => concluir('Especialista cadastrado com sucesso.')}
+          onClose={() => setFluxo(null)}
         />
       </Modal>
 
@@ -185,7 +188,7 @@ export default function PainelPage() {
         title="Cadastro de Administrador"
         description="Defina cargo e permissões de acesso."
       >
-        <CadastroAdminForm onSuccess={() => concluir('Administrador cadastrado com sucesso.')} />
+        <CadastroAdministradorForm onClose={() => setFluxo(null)} onSuccess={() => concluir('Administrador cadastrado com sucesso.')} />
       </Modal>
     </div>
   )

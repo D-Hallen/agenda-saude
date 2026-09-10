@@ -108,9 +108,15 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    const body = await req.json();
+
+    const userId = body.userId; 
 
     const pac = await prisma.paciente.findUnique({ where: { id_paciente: id } });
     if (!pac) return NextResponse.json({ message: "Paciente não encontrado" }, { status: 404 });
+    if(userId == pac.id_usuario){
+      return NextResponse.json({message: "Erro: O Usuário não pode se deletar"}, {status: 400})
+    }
 
     await prisma.usuario.delete({ where: { id_usuario: pac.id_usuario } });
 

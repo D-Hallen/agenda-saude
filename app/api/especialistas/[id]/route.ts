@@ -78,11 +78,15 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    const body = await req.json();
 
+    const userId = body.userId;
     // Busca o id_usuario para deletar o registro base
     const esp = await prisma.especialista.findUnique({ where: { id_especialista: id } });
     if (!esp) return NextResponse.json({ message: "Especialista não encontrado" }, { status: 404 });
-
+    if(userId == esp.id_usuario){
+      return NextResponse.json({message: "Erro: O Usuário não pode se deletar"}, {status: 400})
+    }
     await prisma.usuario.delete({ where: { id_usuario: esp.id_usuario } });
 
     return NextResponse.json({ message: "Especialista e seu usuário associado foram removidos" });

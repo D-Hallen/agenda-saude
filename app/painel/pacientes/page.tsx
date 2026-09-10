@@ -2,10 +2,11 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Edit, Loader, PersonStanding, PlusCircle, Search, User } from "lucide-react";
+import { Edit, Loader, PersonStanding, Plus, PlusCircle, Search, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PacienteEditModal } from "@/components/painel/modal/paciente-edit-modal";
 import { Metadata } from "next";
+import { CadastroPacienteForm } from "@/components/painel/cadastro-paciente-form";
 
 interface PacienteResponse {
     pacientes: []
@@ -18,6 +19,7 @@ export default function PacientesPage() {
     const [page, setPage] = useState(1);
     const [searchTerm, setSearchTerm] = useState('');
     const [modalOpen, setModalOpen] = useState(false);
+    const [modalCadastroOpen, setModalCadastroOpen] = useState(false);
     const [selectedPaciente, setSelectedPaciente] = useState(null);
 
 
@@ -60,7 +62,21 @@ export default function PacientesPage() {
                 modalOpen && selectedPaciente && (
                     <PacienteEditModal
                         pacienteId={selectedPaciente}
-                        onClose={() => setModalOpen(false)}
+                        onClose={() => {
+                            setModalOpen(false)
+                            fetchPacientes(1, searchTerm)
+                        }}
+                    />
+                )
+            }
+            {
+                modalCadastroOpen && (
+                    <CadastroPacienteForm
+                        onClose={() => setModalCadastroOpen(false)}
+                        onSuccess={() => {
+                            setModalCadastroOpen(false);
+                            fetchPacientes(1, searchTerm); // Atualiza a lista de administradores após o cadastro
+                        }}
                     />
                 )
             }
@@ -77,6 +93,10 @@ export default function PacientesPage() {
                 />
                 <Button onClick={() => fetchPacientes(1, searchTerm)} size="icon-lg" className="ml-4 h-12 w-12 rounded-full">
                     <Search/>
+                </Button>
+                <Button onClick={() => setModalCadastroOpen(true)} size="icon-lg" className="ml-4 h-12 w-fit px-4 rounded-full bg-primary text-primary-foreground text-lg hover:bg-primary/90 transition-all duration-200">
+                    <Plus />
+                    Adicionar Paciente
                 </Button>
             </div>
 

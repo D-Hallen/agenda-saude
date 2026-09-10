@@ -61,7 +61,10 @@ export default function AdministradoresPage() {
                 modalEditOpen && selectedAdministrador && (
                     <AdministradorEditModal
                         administradorId={selectedAdministrador}
-                        onClose={() => setModalEditOpen(false)}
+                        onClose={() => {
+                            setModalEditOpen(false)
+                            fetchAdministradores(1, searchTerm);
+                        }}
                     />
                 )
             }

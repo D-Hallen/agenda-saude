@@ -6,9 +6,11 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { useAuth } from "@/contexts/AuthContext";
 import { buscarEndereco } from "@/lib/busca-cep";
 import { maskCartaoSus, maskCEP, maskCPF, maskPhone, onlyDigits } from "@/lib/masks";
-import { Eye, EyeOff, Loader2, Save, X } from "lucide-react";
+import { Eye, EyeOff, Loader2, Save, Trash, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const Sexo = [
@@ -45,8 +47,40 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
     const [showSenha, setShowSenha] = useState(false)
     const [erro, setErro] = useState<string | null>(null)
     const [loading, setLoading] = useState(true)
-    
+
     const [senhaError, setSenhaError] = useState(false)
+
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+    const { user } = useAuth()
+    const handleDelete = async () => {
+
+
+        if (!user) {
+            setErro("Erro ao deletar Paciente. Por favor, tente novamente.")
+            return
+        }
+        try {
+            setLoading(true)
+            const response = await fetch(`/api/pacientes/${pacienteId}`, {
+                method: 'DELETE',
+                body: JSON.stringify({ userId: user.id_usuario })
+            })
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                setErro(errorData.message || 'Erro ao deletar Paciente');
+            } else {
+                alert('Paciente deletado com sucesso!')
+                onClose()
+            }
+        } catch (error) {
+            console.error('Erro ao deletar Paciente:', error)
+            setErro('Erro ao deletar Paciente. Por favor, tente novamente.')
+        } finally {
+            setLoading(false)
+            setDeleteDialogOpen(false)
+        }
+    }
 
 
     const fetchPaciente = async () => {
@@ -71,7 +105,7 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                 numero: pac.usuario.numero || '',
                 data_nascimento: new Date(pac.usuario.data_nascimento).toISOString().split('T')[0] || '',
                 telefone: maskPhone(pac.usuario.telefone) || '',
-                senha: '', 
+                senha: '',
                 cartao_sus: maskCartaoSus(pac.cartao_sus) || ''
             });
         } catch (error) {
@@ -82,54 +116,54 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
     }
 
 
-    useEffect (() => {
+    useEffect(() => {
         fetchPaciente();
     }, [pacienteId])
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target
         setFormData((prevData) => ({
-        ...prevData,
-        [name]: value
+            ...prevData,
+            [name]: value
         }))
     }
 
     const handleCepBlur = async () => {
         const cep = onlyDigits(formData.cep)
         if (cep.length === 8) {
-        setLoading(true)
-        const endereco = await buscarEndereco(cep);
-        setLoading(false)
-        if (endereco) {
-            setFormData((prevData) => ({ 
-                ...prevData, 
-                rua: endereco.logradouro, 
-                bairro: endereco.bairro, 
-                cidade: endereco.localidade 
-            }))
-        } else{
-            alert('CEP não encontrado. Por favor, verifique o CEP informado.');
-        }
+            setLoading(true)
+            const endereco = await buscarEndereco(cep);
+            setLoading(false)
+            if (endereco) {
+                setFormData((prevData) => ({
+                    ...prevData,
+                    rua: endereco.logradouro,
+                    bairro: endereco.bairro,
+                    cidade: endereco.localidade
+                }))
+            } else {
+                alert('CEP não encontrado. Por favor, verifique o CEP informado.');
+            }
         }
     }
 
     const handleDataNascimentoChange = (date: Date | undefined) => {
         if (date) {
-        const formattedDate = date.toISOString().split('T')[0] // Formata para YYYY-MM-DD
-        setFormData((prevData) => ({
-            ...prevData,
-            data_nascimento: formattedDate
-        }))
+            const formattedDate = date.toISOString().split('T')[0] // Formata para YYYY-MM-DD
+            setFormData((prevData) => ({
+                ...prevData,
+                data_nascimento: formattedDate
+            }))
         }
     }
 
     const handleSubmit = async (e: React.FormEvent) => {
-        try{
+        try {
             setLoading(true)
             e.preventDefault()
             setErro(null)
             setSenhaError(false)
-            const {senha, ...rest} = formData
+            const { senha, ...rest } = formData
             const formattedFormData: Record<string, any> = {
                 ...rest,
                 cpf: onlyDigits(formData.cpf),
@@ -159,8 +193,9 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                     setErro(errorData.message || 'Erro ao atualizar paciente');
                 }
             } else {
+                alert('Paciente atualizado com sucesso!')
                 onClose()
-            }  
+            }
         } catch (error) {
             console.error('Erro ao atualizar paciente:', error)
             setErro('Erro ao atualizar paciente. Por favor, tente novamente.')
@@ -177,10 +212,10 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                         <h1 className="text-primary font-medium text-lg">Editar usuário</h1>
                         <h2 className="text-muted-foreground text-sm">Edite as informações do usuário conforme desejado</h2>
                     </div>
-                    <Button className={"rounded-full hover:bg-primary/90"} 
-                      size={"icon-lg"} 
-                      onClick={onClose}>
-                        <X/>
+                    <Button className={"rounded-full hover:bg-primary/90"}
+                        size={"icon-lg"}
+                        onClick={onClose}>
+                        <X />
                     </Button>
                 </div>
                 {
@@ -196,7 +231,7 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                 <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5 ">
                     <Field id="nome" label="Nome">
                         {(fieldProps) => (
-                            <Input 
+                            <Input
                                 {...fieldProps}
                                 inputMode="text"
                                 autoComplete="name"
@@ -211,59 +246,59 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <Field id="cpf" label="CPF" hint="Digite apenas os números do seu CPF.">
                             {(fieldProps) => (
-                            <Input
-                                {...fieldProps}
-                                inputMode="numeric"
-                                placeholder="000.000.000-00"
-                                name="cpf"
+                                <Input
+                                    {...fieldProps}
+                                    inputMode="numeric"
+                                    placeholder="000.000.000-00"
+                                    name="cpf"
 
-                                value={formData.cpf}
-                                onChange={(e) => setFormData((prevData) => ({ ...prevData, cpf: maskCPF(e.target.value) }))}
-                            />
+                                    value={formData.cpf}
+                                    onChange={(e) => setFormData((prevData) => ({ ...prevData, cpf: maskCPF(e.target.value) }))}
+                                />
                             )}
                         </Field>
                         <Field id="sexo" label="Sexo">
                             {(fieldProps) => (
-                            <Select
-                                value={formData.sexo}
-                                onValueChange={(value) =>
-                                setFormData((prevData) => ({
-                                    ...prevData,
-                                    sexo: value ? value : '',
-                                }))
-                                }
-                            >
-                                <SelectTrigger id="sexo" className="w-full">
-                                <SelectValue placeholder="Selecione o sexo" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                {Sexo.map((e) => (
-                                    <SelectItem key={e} value={e}>
-                                    {e}
-                                    </SelectItem>
-                                ))}
-                                </SelectContent>
-                            </Select>
+                                <Select
+                                    value={formData.sexo}
+                                    onValueChange={(value) =>
+                                        setFormData((prevData) => ({
+                                            ...prevData,
+                                            sexo: value ? value : '',
+                                        }))
+                                    }
+                                >
+                                    <SelectTrigger id="sexo" className="w-full">
+                                        <SelectValue placeholder="Selecione o sexo" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {Sexo.map((e) => (
+                                            <SelectItem key={e} value={e}>
+                                                {e}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             )
-                        }
+                            }
                         </Field>
                         <Field id="data_nascimento" label="Data de Nascimento">
                             {(fieldProps) => (
                                 <Popover>
                                     <PopoverTrigger
                                         render={
-                                        <Button
-                                            variant="outline"
-                                            data-empty={!formData.data_nascimento}
-                                            className="justify-start text-left font-normal text-md h-11 data-[empty=true]:text-muted-foreground"
-                                        />
+                                            <Button
+                                                variant="outline"
+                                                data-empty={!formData.data_nascimento}
+                                                className="justify-start text-left font-normal text-md h-11 data-[empty=true]:text-muted-foreground"
+                                            />
                                         }
                                     >
                                         {formData.data_nascimento ? formatDate(formData.data_nascimento) : <span>Escolha uma data</span>}
                                     </PopoverTrigger>
                                     <PopoverContent className="w-auto p-0">
-                                        <Calendar 
-                                            mode="single" 
+                                        <Calendar
+                                            mode="single"
                                             onSelect={handleDataNascimentoChange}
                                             captionLayout="dropdown" />
                                     </PopoverContent>
@@ -297,12 +332,12 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                                 />
                             )}
 
-                            </Field>
+                        </Field>
                     </div>
 
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                            <Field id="cep" label="CEP">
-                                {(fieldProps) => (
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <Field id="cep" label="CEP">
+                            {(fieldProps) => (
                                 <Input
                                     {...fieldProps}
                                     inputMode="numeric"
@@ -312,37 +347,37 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                                     onChange={(e) => setFormData((prevData) => ({ ...prevData, cep: maskCEP(e.target.value) }))}
                                     onBlur={handleCepBlur}
                                 />
-                                )}
-                                </Field>
+                            )}
+                        </Field>
 
-                            <Field id="cidade" label="Cidade">
-                                {(fieldProps) => (
-                                    <Input
-                                        {...fieldProps}
-                                        inputMode="text"
-                                        placeholder="Digite o nome da cidade"
-                                        name="cidade"
-                                        value={formData.cidade}
-                                        onChange={handleChange}
-                                        maxLength={40}
-                                    />
-                                )}
-                            </Field>
-                            <Field id="bairro" label="Bairro">
-                                {(fieldProps) => (
-                                    <Input
-                                        {...fieldProps}
-                                        inputMode="text"
-                                        placeholder="Digite o nome do bairro"
-                                        name="bairro"
-                                        value={formData.bairro}
-                                        onChange={handleChange}
-                                        maxLength={40}
-                                    />
-                                )}
-                            </Field>
-                            <Field id="rua" label="Rua" className="sm:col-span-2">
-                                {(fieldProps) => (
+                        <Field id="cidade" label="Cidade">
+                            {(fieldProps) => (
+                                <Input
+                                    {...fieldProps}
+                                    inputMode="text"
+                                    placeholder="Digite o nome da cidade"
+                                    name="cidade"
+                                    value={formData.cidade}
+                                    onChange={handleChange}
+                                    maxLength={40}
+                                />
+                            )}
+                        </Field>
+                        <Field id="bairro" label="Bairro">
+                            {(fieldProps) => (
+                                <Input
+                                    {...fieldProps}
+                                    inputMode="text"
+                                    placeholder="Digite o nome do bairro"
+                                    name="bairro"
+                                    value={formData.bairro}
+                                    onChange={handleChange}
+                                    maxLength={40}
+                                />
+                            )}
+                        </Field>
+                        <Field id="rua" label="Rua" className="sm:col-span-2">
+                            {(fieldProps) => (
                                 <Input
                                     {...fieldProps}
                                     inputMode="text"
@@ -353,58 +388,58 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                                     maxLength={100}
                                 />
                             )}
-                            </Field>
-                            <Field id="numero" label="Número" className="sm:col-span-1">
-                                {(fieldProps) => (
-                                    <Input
-                                        {...fieldProps}
-                                        inputMode="text"
-                                        placeholder="Digite o número"
-                                        name="numero"
-                                        value={formData.numero}
-                                        onChange={handleChange}
-                                        maxLength={10}
-                                    />
-                                )}
-                            </Field>
-                        </div>
+                        </Field>
+                        <Field id="numero" label="Número" className="sm:col-span-1">
+                            {(fieldProps) => (
+                                <Input
+                                    {...fieldProps}
+                                    inputMode="text"
+                                    placeholder="Digite o número"
+                                    name="numero"
+                                    value={formData.numero}
+                                    onChange={handleChange}
+                                    maxLength={10}
+                                />
+                            )}
+                        </Field>
+                    </div>
 
-                        {loading && (
-                            <div className="flex items-center justify-center">
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                <p>Carregando...</p>
-                            </div>
-                        )}
-                                    
-                        <Field id="senha" label="Senha" hint="A senha deve ter no mínimo 8 caracteres, incluindo letras maiúsculas, minúsculas, números e caracteres especiais.">
-                        {(fieldProps) => (
-                        <div className="relative">
-                            <Input
-                            {...fieldProps}
-                            type={showSenha ? 'text' : 'password'}
-                            autoComplete="current-password"
-                            placeholder="Digite a nova senha"
-                            className="pr-11"
-                            aria-invalid={senhaError}
-                            value={formData.senha}
-                            onChange={(e) => setFormData((prevData) => ({ ...prevData, senha: e.target.value }))}
-                            />
-                            <button
-                            type="button"
-                            onClick={() => setShowSenha((v) => !v)}
-                            aria-label={showSenha ? 'Ocultar senha' : 'Mostrar senha'}
-                            aria-pressed={showSenha}
-                            className="absolute top-1/2 right-2 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
-                            >
-                            {showSenha ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
-                            </button>
+                    {loading && (
+                        <div className="flex items-center justify-center">
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            <p>Carregando...</p>
                         </div>
+                    )}
+
+                    <Field id="senha" label="Senha" hint="A senha deve ter no mínimo 8 caracteres, incluindo letras maiúsculas, minúsculas, números e caracteres especiais.">
+                        {(fieldProps) => (
+                            <div className="relative">
+                                <Input
+                                    {...fieldProps}
+                                    type={showSenha ? 'text' : 'password'}
+                                    autoComplete="current-password"
+                                    placeholder="Digite a nova senha"
+                                    className="pr-11"
+                                    aria-invalid={senhaError}
+                                    value={formData.senha}
+                                    onChange={(e) => setFormData((prevData) => ({ ...prevData, senha: e.target.value }))}
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowSenha((v) => !v)}
+                                    aria-label={showSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                                    aria-pressed={showSenha}
+                                    className="absolute top-1/2 right-2 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+                                >
+                                    {showSenha ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                                </button>
+                            </div>
                         )}
                     </Field>
 
                     {erro && (
                         <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                        {erro}
+                            {erro}
                         </p>
                     )}
 
@@ -414,8 +449,26 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                         Salvar Alterações
                     </Button>
 
-                    </form>
+                </form>
+                <Button variant="destructive" size="lg" onClick={() => setDeleteDialogOpen(true)} className="mt-4 h-18 lg:h-11 w-full text-base">
+                    <Trash className="h-4 w-4" />
+                    Apagar Usuário
+                </Button>
             </div>
+            <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Tem certeza que deseja apagar este usuário?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            <span>Esta ação não pode ser desfeita.</span>
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction variant={"destructive"} onClick={handleDelete}>Apagar</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     )
 }

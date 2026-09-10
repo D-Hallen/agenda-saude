@@ -6,9 +6,11 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { useAuth } from "@/contexts/AuthContext";
 import { buscarEndereco } from "@/lib/busca-cep";
 import { maskCartaoSus, maskCEP, maskCPF, maskPhone, maskRegistro, onlyDigits } from "@/lib/masks";
-import { Eye, EyeOff, Loader2, Save, X } from "lucide-react";
+import { Eye, EyeOff, Loader2, Save, Trash, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const Sexo = [
@@ -17,25 +19,25 @@ const Sexo = [
     'OUTRO'
 ]
 const especialidades = [
-  'Clínica Geral',
-  'Pediatria',
-  'Ginecologia e Obstetrícia',
-  'Cardiologia',
-  'Dermatologia',
-  'Enfermagem',
-  'Nutrição',
-  'Psicologia',
-  'Odontologia',
-  'Fisioterapia',
+    'Clínica Geral',
+    'Pediatria',
+    'Ginecologia e Obstetrícia',
+    'Cardiologia',
+    'Dermatologia',
+    'Enfermagem',
+    'Nutrição',
+    'Psicologia',
+    'Odontologia',
+    'Fisioterapia',
 ]
 
 const conselho = [
-  "CRM",
-  "COREN",
-  "CRO",
-  "CRN",
-  "CRP",
-  "CREFITO"
+    "CRM",
+    "COREN",
+    "CRO",
+    "CRN",
+    "CRP",
+    "CREFITO"
 ]
 
 const formatDate = (date: string) => {
@@ -70,6 +72,38 @@ export function EspecialistaEditModal({ especialistaId, onClose }: { especialist
     const [loading, setLoading] = useState(true)
 
     const [senhaError, setSenhaError] = useState(false)
+
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+    const { user } = useAuth()
+    const handleDelete = async () => {
+
+
+        if (!user) {
+            setErro("Erro ao deletar Especialista. Por favor, tente novamente.")
+            return
+        }
+        try {
+            setLoading(true)
+            const response = await fetch(`/api/especialistas/${especialistaId}`, {
+                method: 'DELETE',
+                body: JSON.stringify({ userId: user.id_usuario })
+            })
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                setErro(errorData.message || 'Erro ao deletar Especialista');
+            } else {
+                alert('Especialista deletado com sucesso!')
+                onClose()
+            }
+        } catch (error) {
+            console.error('Erro ao deletar Especialista:', error)
+            setErro('Erro ao deletar Especialista. Por favor, tente novamente.')
+        } finally {
+            setLoading(false)
+            setDeleteDialogOpen(false)
+        }
+    }
 
 
     const fetchPaciente = async () => {
@@ -154,7 +188,7 @@ export function EspecialistaEditModal({ especialistaId, onClose }: { especialist
             setErro(null)
             setSenhaError(false)
             const { senha, ...rest } = formData
-            const formattedFormData = {
+            const formattedFormData: Record<string, any> = {
                 ...rest,
                 cpf: onlyDigits(formData.cpf),
                 cep: onlyDigits(formData.cep),
@@ -183,6 +217,7 @@ export function EspecialistaEditModal({ especialistaId, onClose }: { especialist
                     setErro(errorData.message || 'Erro ao atualizar especialista');
                 }
             } else {
+                alert('Especialista atualizado com sucesso!')
                 onClose()
             }
         } catch (error) {
@@ -312,62 +347,62 @@ export function EspecialistaEditModal({ especialistaId, onClose }: { especialist
                     </div>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <Field id="esp-especialidade" label="Especialidade" required>
-                        {(fieldProps) => (
-                            <Select
-                            value={formData.especialidade}
-                            onValueChange={(value) =>
-                                setFormData((prevData) => ({
-                                ...prevData,
-                                especialidade: value ? value : '',
-                                }))
+                            {(fieldProps) => (
+                                <Select
+                                    value={formData.especialidade}
+                                    onValueChange={(value) =>
+                                        setFormData((prevData) => ({
+                                            ...prevData,
+                                            especialidade: value ? value : '',
+                                        }))
+                                    }
+                                >
+                                    <SelectTrigger id="especialidade" className="w-full">
+                                        <SelectValue placeholder="Selecione a especialidade" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {especialidades.map((e) => (
+                                            <SelectItem key={e} value={e}>
+                                                {e}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            )
                             }
-                            >
-                            <SelectTrigger id="especialidade" className="w-full">
-                                <SelectValue placeholder="Selecione a especialidade" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {especialidades.map((e) => (
-                                <SelectItem key={e} value={e}>
-                                    {e}
-                                </SelectItem>
-                                ))}
-                            </SelectContent>
-                            </Select>
-                        )
-                        }
                         </Field>
 
                         <Field id="esp-conselho" label="Conselho" required>
-                        {(p) => (
-                            <Select
-                            value={formData.conselho}
-                            onValueChange={(value) =>
-                                setFormData((prevData) => ({
-                                ...prevData,
-                                conselho: value ? value : '',
-                                }))
-                            }>
-                            <SelectTrigger id="sexo" className="w-full">
-                                <SelectValue placeholder="Selecione o conselho" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {conselho.map((e) => (
-                                <SelectItem key={e} value={e}>
-                                    {e}
-                                </SelectItem>
-                                ))}
-                            </SelectContent>
-                            </Select>
-                        )}
+                            {(p) => (
+                                <Select
+                                    value={formData.conselho}
+                                    onValueChange={(value) =>
+                                        setFormData((prevData) => ({
+                                            ...prevData,
+                                            conselho: value ? value : '',
+                                        }))
+                                    }>
+                                    <SelectTrigger id="sexo" className="w-full">
+                                        <SelectValue placeholder="Selecione o conselho" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {conselho.map((e) => (
+                                            <SelectItem key={e} value={e}>
+                                                {e}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            )}
                         </Field>
                         <Field id="esp-registro" label="Número do registro" required hint="Inclua a UF, ex.: 123456-SP.">
-                        {(p) => (
-                            <Input
-                            {...p}
-                            placeholder="000000-UF"
-                            value={formData.numero_registro}
-                            onChange={(e) => setFormData((prevData) => ({ ...prevData, numero_registro: maskRegistro(e.target.value) }))}
-                            />)}
+                            {(p) => (
+                                <Input
+                                    {...p}
+                                    placeholder="000000-UF"
+                                    value={formData.numero_registro}
+                                    onChange={(e) => setFormData((prevData) => ({ ...prevData, numero_registro: maskRegistro(e.target.value) }))}
+                                />)}
                         </Field>
                     </div>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -485,7 +520,25 @@ export function EspecialistaEditModal({ especialistaId, onClose }: { especialist
                     </Button>
 
                 </form>
+                <Button variant="destructive" size="lg" onClick={() => setDeleteDialogOpen(true)} className="mt-4 h-18 lg:h-11 w-full text-base">
+                    <Trash className="h-4 w-4" />
+                    Apagar Usuário
+                </Button>
             </div>
+            <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Tem certeza que deseja apagar este usuário?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            <span>Esta ação não pode ser desfeita.</span>
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction variant={"destructive"} onClick={handleDelete}>Apagar</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     )
 }
