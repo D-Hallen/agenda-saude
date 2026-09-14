@@ -50,3 +50,10 @@ export function maskRegistro(value: string): string {
 export function onlyDigits(value: string): string {
   return value.replace(/\D/g, '')
 }
+
+export function maskHora(value:string): string {
+  return value
+    .replace(/\D/g, '')
+    .slice(0, 4)
+    .replace(/(\d{2})(\d)/, '$1:$2')
+}

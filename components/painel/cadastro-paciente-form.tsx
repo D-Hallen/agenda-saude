@@ -38,16 +38,16 @@ const conselho = [
 ]
 
 const Sexo = [
-    'MASCULINO',
-    'FEMININO',
-    'OUTRO'
+  'MASCULINO',
+  'FEMININO',
+  'OUTRO'
 ]
 
 const Cargo = [
-    "COORDENADOR",
-    "RECEPCAO",
-    "GESTOR",
-    "TI"
+  "COORDENADOR",
+  "RECEPCAO",
+  "GESTOR",
+  "TI"
 ]
 
 const camposObrigatorios = [
@@ -105,8 +105,8 @@ export function CadastroPacienteForm({ onSuccess, onClose }: { onSuccess: () => 
     if (onlyDigits(formData.cpf).length !== 11) {
       setErro('Informe um CPF válido com 11 dígitos.')
       return
-    } 
-    
+    }
+
     if (!validSenha(formData.senha)) {
       setErro('Senha inválida: A senha deve ter pelo menos 8 caracteres, incluindo letras maiúsculas, minúsculas e números.')
       setSenhaError(true)
@@ -115,8 +115,8 @@ export function CadastroPacienteForm({ onSuccess, onClose }: { onSuccess: () => 
       setSenhaError(false)
     }
 
-    try{
-      const response = await fetch ('/api/auth/register',{
+    try {
+      const response = await fetch('/api/auth/register', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -140,7 +140,7 @@ export function CadastroPacienteForm({ onSuccess, onClose }: { onSuccess: () => 
     }
     console.log('Form data:', formData)
   }
-  
+
   const handleCepBlur = async () => {
     const cep = onlyDigits(formData.cep)
     if (cep.length === 8) {
@@ -161,19 +161,19 @@ export function CadastroPacienteForm({ onSuccess, onClose }: { onSuccess: () => 
   }
 
   const handleDataNascimentoChange = (date: Date | undefined) => {
-      if (date) {
+    if (date) {
       const formattedDate = date.toISOString().split('T')[0] // Formata para YYYY-MM-DD
       setFormData((prevData) => ({
-          ...prevData,
-          data_nascimento: formattedDate
+        ...prevData,
+        data_nascimento: formattedDate
       }))
-      }
+    }
   }
 
   const formatDate = (date: string) => {
     const [ano, mes, dia] = date.split('-')
     return `${dia}/${mes}/${ano}`
-  } 
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/20">
@@ -202,37 +202,37 @@ export function CadastroPacienteForm({ onSuccess, onClose }: { onSuccess: () => 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Field id="esp-nome" label="Nome completo" required>
-              {(p) => 
-              <Input
-                    {...p}
-                    placeholder="Insira seu nome completo"
-                    value={formData.nome}
-                    onChange={(e) => setFormData((prevData) => ({ ...prevData, nome: e.target.value }))}
+              {(p) =>
+                <Input
+                  {...p}
+                  placeholder="Insira seu nome completo"
+                  value={formData.nome}
+                  onChange={(e) => setFormData((prevData) => ({ ...prevData, nome: e.target.value }))}
                 />}
             </Field>
             <Field id="data_nascimento" label="Data de Nascimento" required>
-                                {(fieldProps) => (
-                                    <Popover>
-                                        <PopoverTrigger
-                                            render={
-                                            <Button
-                                                variant="outline"
-                                                data-empty={!formData.data_nascimento}
-                                                className="justify-start text-left font-normal text-md h-11 data-[empty=true]:text-muted-foreground"
-                                            />
-                                            }
-                                        >
-                                            {formData.data_nascimento ? formatDate(formData.data_nascimento) : <span>Escolha uma data</span>}
-                                        </PopoverTrigger>
-                                        <PopoverContent className="w-auto p-0">
-                                            <Calendar 
-                                                mode="single" 
-                                                onSelect={handleDataNascimentoChange}
-                                                captionLayout="dropdown" />
-                                        </PopoverContent>
-                                    </Popover>
-                                )}
-                            </Field>
+              {(fieldProps) => (
+                <Popover>
+                  <PopoverTrigger
+                    render={
+                      <Button
+                        variant="outline"
+                        data-empty={!formData.data_nascimento}
+                        className="justify-start text-left font-normal text-md h-11 data-[empty=true]:text-muted-foreground"
+                      />
+                    }
+                  >
+                    {formData.data_nascimento ? formatDate(formData.data_nascimento) : <span>Escolha uma data</span>}
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0">
+                    <Calendar
+                      mode="single"
+                      onSelect={handleDataNascimentoChange}
+                      captionLayout="dropdown" />
+                  </PopoverContent>
+                </Popover>
+              )}
+            </Field>
             <Field id="esp-cpf" label="CPF" required>
               {(p) => (
                 <Input
@@ -260,42 +260,42 @@ export function CadastroPacienteForm({ onSuccess, onClose }: { onSuccess: () => 
 
             <Field id="sexo" label="Sexo" required>
               {(fieldProps) => (
-              <Select
+                <Select
                   value={formData.sexo}
                   onValueChange={(value) =>
-                  setFormData((prevData) => ({
+                    setFormData((prevData) => ({
                       ...prevData,
                       sexo: value ? value : '',
-                  }))
+                    }))
                   }
-              >
+                >
                   <SelectTrigger id="sexo" className="w-full">
-                  <SelectValue placeholder="Selecione o sexo" />
+                    <SelectValue placeholder="Selecione o sexo" />
                   </SelectTrigger>
                   <SelectContent>
-                  {Sexo.map((e) => (
+                    {Sexo.map((e) => (
                       <SelectItem key={e} value={e}>
-                      {e}
+                        {e}
                       </SelectItem>
-                  ))}
+                    ))}
                   </SelectContent>
-              </Select>
+                </Select>
               )
-          }
-          </Field>
+              }
+            </Field>
             <Field id="cartao_sus" label="Cartão Nacional de Saúde (CNS)" hint="Digite apenas os números do seu cartão SUS.">
-                            {(fieldProps) => (
-                                <Input
-                                    {...fieldProps}
-                                    inputMode="numeric"
-                                    placeholder="000 0000 0000 0000"
-                                    name="cartao_sus"
-                                    value={formData.cartao_sus}
-                                    onChange={(e) => setFormData((prevData) => ({ ...prevData, cartao_sus: maskCartaoSus(e.target.value) }))}
-                                />
-                            )}
+              {(fieldProps) => (
+                <Input
+                  {...fieldProps}
+                  inputMode="numeric"
+                  placeholder="000 0000 0000 0000"
+                  name="cartao_sus"
+                  value={formData.cartao_sus}
+                  onChange={(e) => setFormData((prevData) => ({ ...prevData, cartao_sus: maskCartaoSus(e.target.value) }))}
+                />
+              )}
 
-                        </Field>
+            </Field>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -326,7 +326,7 @@ export function CadastroPacienteForm({ onSuccess, onClose }: { onSuccess: () => 
                 />
               )}
             </Field>
-            <Field id="bairro" label="Bairro"required>
+            <Field id="bairro" label="Bairro" required>
               {(fieldProps) => (
                 <Input
                   {...fieldProps}
@@ -352,7 +352,7 @@ export function CadastroPacienteForm({ onSuccess, onClose }: { onSuccess: () => 
                 />
               )}
             </Field>
-            <Field id="numero" label="Número" className="sm:col-span-1"required>
+            <Field id="numero" label="Número" className="sm:col-span-1" required>
               {(fieldProps) => (
                 <Input
                   {...fieldProps}

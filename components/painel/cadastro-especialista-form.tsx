@@ -56,7 +56,7 @@ const camposObrigatorios = [
   { key: 'senha', label: 'Senha' },
   { key: 'especialidade', label: 'Especialidade' },
   { key: 'conselho', label: 'Conselho' },
-  { key: 'registro', label: 'Número do registro' },
+  { key: 'numero_registro', label: 'Número do registro' },
 ]
 
 export function CadastroEspecialistaForm({ onSuccess, onClose }: { onSuccess: () => void; onClose: () => void }) {
@@ -87,6 +87,7 @@ export function CadastroEspecialistaForm({ onSuccess, onClose }: { onSuccess: ()
     e.preventDefault()
     setLoading(true)
     setErro(null)
+    console.log(formData)
 
     const campoVazio = camposObrigatorios.find(({ key }) => {
       const valor = String(formData[key as keyof typeof formData] ?? '').trim()
@@ -95,17 +96,20 @@ export function CadastroEspecialistaForm({ onSuccess, onClose }: { onSuccess: ()
 
     if (campoVazio) {
       setErro(`O campo "${campoVazio.label}" é obrigatório.`)
+      setLoading(false)
       return
     }
 
     if (onlyDigits(formData.cpf).length !== 11) {
       setErro('Informe um CPF válido com 11 dígitos.')
+      setLoading(false)
       return
     } 
     
     if (!validSenha(formData.senha)) {
       setErro('Senha inválida: A senha deve ter pelo menos 8 caracteres, incluindo letras maiúsculas, minúsculas e números.')
       setSenhaError(true)
+      setLoading(false)
       return
     } else {
       setSenhaError(false)
