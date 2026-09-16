@@ -18,11 +18,10 @@ import { maskHora } from '@/lib/masks';
 type Especialista = {
     id_especialista: string
     conselho: string
+    especialidade: string
     usuario: {
         nome: string
-        especialista: string
     }
-    especialidade: string
 }
 
 const diasSemana = [
@@ -33,28 +32,29 @@ const diasSemana = [
     { dia: "sexta", value: 5, label: "Sexta-Feira" },
 ]
 
+const duracao = [
+    "15 MIN",
+    "30 MIN",
+    "1 HORA"
+]
+const duracaoMap: Record<string, number> = {
+    "15 MIN": 15,
+    "30 MIN": 30,
+    "1 HORA": 60,
+};
+
 export function AgendaCalendarioCadastro({ onSuccess, onClose, especialistas }: { onSuccess: () => void; onClose: () => void; especialistas: Especialista[] }) {
     const [loading, setLoading] = useState(false)
     const [erro, setErro] = useState<string | null>(null)
-    const [dateRange, setDateRange] = useState<DateRange | undefined>({
-        from: new Date(new Date()),
-        to: addDays(new Date(new Date()), 15),
-    })
 
     const [formData, setFormData] = useState({
         especialista: '',
-        periodo: '',
+        periodo_inicio: '',
+        periodo_final: '',
         horarioInicio: '',
-        horarioFim: ''
+        horarioFim: '',
+        duracao: ''
     })
-
-    async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-        e.preventDefault()
-        setLoading(true)
-        setErro(null)
-        console.log(formData)
-        console.log(dateRange)
-    }
 
 
     const formatDate = (date: string) => {
@@ -62,15 +62,117 @@ export function AgendaCalendarioCadastro({ onSuccess, onClose, especialistas }: 
         return `${dia}/${mes}/${ano}`
     }
 
-    const handlePeriodo = (date: Date | undefined) => {
+    const handleDate = (date: Date | undefined, ind: string) => {
         if (date) {
             const formattedDate = date.toISOString().split('T')[0] // Formata para YYYY-MM-DD
-            setFormData((prevData) => ({
-                ...prevData,
-                data_nascimento: formattedDate
-            }))
+            if (ind == 'inicio') {
+                setFormData((prevData) => ({
+                    ...prevData,
+                    periodo_inicio: formattedDate
+                }))
+            } else {
+                setFormData((prevData) => ({
+                    ...prevData,
+                    periodo_final: formattedDate
+                }))
+            }
         }
     }
+
+    // 1. Dicionário para converter o texto da duração em números (minutos)
+    const duracaoMap: Record<string, number> = {
+        "15 MIN": 15,
+        "30 MIN": 30,
+        "1 HORA": 60,
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setErro(null)
+        setLoading(true)
+
+        try {
+            const minutosPorConsulta = duracaoMap[formData.duracao] || 30;
+            const horariosGerados: string[] = [];
+
+            // 2. Desmembrar as datas para evitar problemas de fuso horário ao instanciar o Date
+            const [anoIni, mesIni, diaIni] = formData.periodo_inicio.split('-').map(Number);
+            const [anoFim, mesFim, diaFim] = formData.periodo_final.split('-').map(Number);
+
+            const dataAtual = new Date(anoIni, mesIni - 1, diaIni);
+            const dataFinal = new Date(anoFim, mesFim - 1, diaFim);
+
+            const [horaIni, minIni] = formData.horarioInicio.split(':').map(Number);
+            const [horaFim, minFim] = formData.horarioFim.split(':').map(Number);
+
+            if (horaIni > 23 || horaFim >23 || minIni >59 || minFim > 59){
+                setErro("Valores Inválidos: Horário Inválido.")
+                return
+            }
+
+            if (dataFinal < dataAtual){
+                setErro("Valores Inválidos: Data Inicial maior que Data Final.")
+                return
+            }
+
+            // 3. Loop: Passar por cada dia entre o início e o fim
+            while (dataAtual <= dataFinal) {
+
+                // Cria o marco zero (início do turno) para o dia atual
+                let turnoAtual = new Date(dataAtual);
+                turnoAtual.setHours(horaIni, minIni, 0, 0);
+
+                // Cria o marco final (fim do turno) para o dia atual
+                const limiteDiario = new Date(dataAtual);
+                limiteDiario.setHours(horaFim, minFim, 0, 0);
+
+                // 4. Loop: Fatiar o horário do dia usando a duração em minutos
+                while (turnoAtual < limiteDiario) {
+                    // Calcula onde esta consulta específica terminaria
+                    const terminoDestaConsulta = new Date(turnoAtual.getTime() + minutosPorConsulta * 60000);
+
+                    // Só cria a vaga se o tempo da consulta não ultrapassar o horário final do expediente
+                    if (terminoDestaConsulta <= limiteDiario) {
+                        horariosGerados.push(turnoAtual.toISOString());
+                    }
+
+                    // Pula o ponteiro para o horário da próxima consulta
+                    turnoAtual = terminoDestaConsulta;
+                }
+
+                // Avança para o dia seguinte
+                dataAtual.setDate(dataAtual.getDate() + 1);
+            }
+
+            // 5. Monta o payload exatamente como o Zod do Back-end exige
+            const payloadEnvio = {
+                id_especialista: formData.especialista.id_especialista,
+                horarios: horariosGerados,
+            };
+
+            // Exemplo de requisição:
+            const response = await fetch('/api/agendas', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payloadEnvio)
+            });
+
+            const data = await response.json()
+            if (!response.ok || data.error) {
+                setErro(data.error || 'Ocorreu um erro ao criar horarios.' + (data.message ? ` Detalhes: ${data.message}` : ''))
+                return
+            }
+            alert('Horarios registrados com sucesso!')
+            setErro(null)
+            onSuccess()
+
+        } catch (error) {
+            console.error("Erro ao gerar agenda:", error);
+        } finally{
+            setLoading(false)
+        }
+    };
+
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/20">
@@ -84,7 +186,7 @@ export function AgendaCalendarioCadastro({ onSuccess, onClose, especialistas }: 
                     <></>
                 )
             }
-            <div className="bg-background lg:w-1/2 p-6 rounded-lg shadow-lg" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+            <div className="bg-background lg:w-1/3 p-6 rounded-lg shadow-lg" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
                 <div className="flex flex-row justify-between mb-2">
                     <div>
                         <h1 className="text-primary font-medium text-lg">Cadastrar Agenda de Horários</h1>
@@ -100,7 +202,7 @@ export function AgendaCalendarioCadastro({ onSuccess, onClose, especialistas }: 
                     <Field id="especialista" label="Especialista" required>
                         {(fieldProps) => (
                             <Select
-                                value={formData.especialista ? formData.especialista.usuario.nome + ' - '+formData.especialista.especialidade: ''}
+                                value={formData.especialista ? formData.especialista.usuario.nome + ' - ' + formData.especialista.especialidade : ''}
                                 onValueChange={(value) =>
                                     setFormData((prevData) => ({
                                         ...prevData,
@@ -122,38 +224,84 @@ export function AgendaCalendarioCadastro({ onSuccess, onClose, especialistas }: 
                         )
                         }
                     </Field>
-                    <Field id="periodo" label="Período" required>
-                        {(fieldProps) => (
-                            <Popover>
-                                <PopoverTrigger
-                                    render={
-                                        <Button
-                                            variant="outline"
-                                            data-empty={!formData.periodo}
-                                            className="justify-start text-left font-normal text-md h-11 data-[empty=true]:text-muted-foreground"
-                                        />
+                    <div className='grid grid-cols-1 gap-4 sm:grid-cols-3'>
+                        <Field id="periodo_inicial" label="Período Inicial" required>
+                            {(fieldProps) => (
+                                <Popover>
+                                    <PopoverTrigger
+                                        render={
+                                            <Button
+                                                variant="outline"
+                                                data-empty={!formData.periodo_inicio}
+                                                className="justify-start text-left font-normal text-md h-11 data-[empty=true]:text-muted-foreground"
+                                            />
+                                        }
+                                    >
+                                        {formData.periodo_inicio ? formatDate(formData.periodo_inicio) : <span>Escolha uma data</span>}
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0">
+                                        <Calendar
+                                            mode="single"
+                                            onSelect={e => (handleDate(e, 'inicio'))}
+                                            captionLayout="dropdown" />
+                                    </PopoverContent>
+                                </Popover>
+                            )}
+                        </Field>
+                        <Field id="periodo" label="Período Final" required>
+                            {(fieldProps) => (
+                                <Popover>
+                                    <PopoverTrigger
+                                        render={
+                                            <Button
+                                                variant="outline"
+                                                data-empty={!formData.periodo_final}
+                                                className="justify-start text-left font-normal text-md h-11 data-[empty=true]:text-muted-foreground"
+                                            />
+                                        }
+                                    >
+                                        {formData.periodo_final ? formatDate(formData.periodo_final) : <span>Escolha uma data</span>}
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0">
+                                        <Calendar
+                                            mode="single"
+                                            onSelect={e => (handleDate(e, 'final'))}
+                                            captionLayout="dropdown" />
+                                    </PopoverContent>
+                                </Popover>
+                            )}
+                        </Field>
+                        <Field id="duracao" label="Duração das Consultas">
+                            {(fieldProps) => (
+                                <Select
+                                    value={formData.duracao}
+                                    onValueChange={(value) =>
+                                        setFormData((prevData) => ({
+                                            ...prevData,
+                                            duracao: value ? value : '',
+                                        }))
                                     }
                                 >
-                                    {formData.periodo ? formatDate(formData.periodo) : <span>Escolha uma data</span>}
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0">
-                                    <Calendar
-                                        mode="range"
-                                        defaultMonth={dateRange?.from}
-                                        selected={dateRange}
-                                        onSelect={setDateRange}
-                                        numberOfMonths={2}
-                                        className="rounded-lg border"
-                                    />
-                                </PopoverContent>
-                            </Popover>
-                        )}
-                    </Field>
+                                    <SelectTrigger id="sexo" className="w-full">
+                                        <SelectValue placeholder="Selecione o duração" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {duracao.map((e) => (
+                                            <SelectItem key={e} value={e}>
+                                                {e}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            )
+                            }
+                        </Field>
+                    </div>
                     <Field id="dias" label="Dias da Semana">
                         {(fieldProps) => (
                             <div className="flex flex-wrap gap-4">
                                 {diasSemana.map((dia) => (
-                                    <label key={dia.value} className="flex items-center gap-2">
+                                    <label key={dia.value} className="flex items-center gap-2 text-sm">
                                         <Checkbox id={dia.dia} />
                                         <span>{dia.label}</span>
                                     </label>
@@ -161,30 +309,40 @@ export function AgendaCalendarioCadastro({ onSuccess, onClose, especialistas }: 
                             </div>
                         )}
                     </Field>
-                    <Field id="horario_inicio" label="Horário Inicial" hint="Insira o horário de início do turno diário">
-                        {(fieldProps) => (
-                            <Input
-                                {...fieldProps}
-                                inputMode="numeric"
-                                placeholder="00:00"
-                                name="horarioInicio"
-                                value={formData.horarioInicio}
-                                onChange={(e) => setFormData((prevData) => ({ ...prevData, horarioInicio: maskHora(e.target.value) }))}
-                            />
-                        )}
-                    </Field>
-                    <Field id="horario_fim" label="Horário Final" hint="Insira o horário de final do turno diário">
-                        {(fieldProps) => (
-                            <Input
-                                {...fieldProps}
-                                inputMode="numeric"
-                                placeholder="00:00"
-                                name="horarioFinal"
-                                value={formData.horarioFim}
-                                onChange={(e) => setFormData((prevData) => ({ ...prevData, horarioFim: maskHora(e.target.value)}))}
-                            />
-                        )}
-                    </Field>
+
+                    <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+                        <Field id="horario_inicio" label="Horário Inicial" hint="Insira o horário de início do turno">
+                            {(fieldProps) => (
+                                <Input
+                                    {...fieldProps}
+                                    inputMode="numeric"
+                                    placeholder="00:00"
+                                    name="horarioInicio"
+                                    value={formData.horarioInicio}
+                                    onChange={(e) => setFormData((prevData) => ({ ...prevData, horarioInicio: maskHora(e.target.value) }))}
+                                />
+                            )}
+                        </Field>
+                        <Field id="horario_fim" label="Horário Final" hint="Insira o horário de final do turno">
+                            {(fieldProps) => (
+                                <Input
+                                    {...fieldProps}
+                                    inputMode="numeric"
+                                    placeholder="00:00"
+                                    name="horarioFinal"
+                                    value={formData.horarioFim}
+                                    onChange={(e) => setFormData((prevData) => ({ ...prevData, horarioFim: maskHora(e.target.value) }))}
+                                />
+                            )}
+                        </Field>
+                    </div>
+
+                    {erro && (
+                        <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                            {erro}
+                        </p>
+                    )}
+
                     <Button type="submit" size="lg" className="h-18 lg:h-11 w-full text-base">
                         <Save className="h-4 w-4" />
                         Cadastrar Horários

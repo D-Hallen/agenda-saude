@@ -49,7 +49,7 @@ export function AgendaMensal({ referencia, filtro, hoje, onSelecionarDia }: Prop
             <div
               key={chaveData(dia)}
               className={cn(
-                'min-h-[92px] border-b border-r border-border p-1.5 last:border-r-0',
+                'min-h-23 border-b border-r border-border p-1.5 last:border-r-0',
                 foraDoMes ? 'bg-muted/30' : 'bg-card',
               )}
             >

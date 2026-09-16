@@ -44,7 +44,7 @@ export function especialistaPorId(id: string) {
 }
 
 /** Horários de atendimento (pausa para almoço às 12h). */
-export const horarios = [8, 9, 10, 11, 13, 14, 15, 16]
+export const horarios = [7, 8, 9, 10, 11, 13, 14, 15, 16, 17]
 
 export const nomesDiasCurto = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 

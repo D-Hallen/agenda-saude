@@ -3,6 +3,7 @@
 import * as React from 'react'
 import {
   CalendarDays,
+  ClipboardPlus,
   HeartPulse,
   LayoutDashboard,
   LogOut,
@@ -20,7 +21,8 @@ import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger
 
 const navItems = [
   { label: 'Painel', href: '/painel', icon: LayoutDashboard, level: 1 },
-  { label: 'Agendamentos', href: '/painel/agendamentos', icon: CalendarDays, level: 1 },
+  { label: 'Novo Agendamento', href: '/painel/agendar', icon: ClipboardPlus, level: 1 },
+  { label: 'Agendas', href: '/painel/agendamentos', icon: CalendarDays, level: 1 },
   { label: 'Pacientes', href: '/painel/pacientes', icon: Users, level: 2 },
   { label: 'Especialistas', href: '/painel/especialistas', icon: Stethoscope, level: 3 },
   { label: 'Administradores', href: '/painel/administradores', icon: UserCog, level: 3 },

@@ -70,6 +70,7 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const id_especialista = searchParams.get("id_especialista");
+    const especialidade = searchParams.get("especialidade")
     
     // Converte o status enviado via query para usar no Prisma, se existir
     const statusParam = searchParams.get("status");
@@ -78,6 +79,12 @@ export async function GET(req: NextRequest) {
     const whereClause: any = {};
     if (id_especialista) whereClause.id_especialista = id_especialista;
     if (statusValido) whereClause.status = statusParam;
+    if (especialidade) whereClause.especialista = {
+        especialidade: {
+          contains: especialidade,
+          mode: 'insensitive'
+        },
+      };
 
     const agendas = await prisma.agenda.findMany({
       where: whereClause,

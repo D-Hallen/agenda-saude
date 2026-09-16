@@ -59,7 +59,7 @@ export default function AgendamentosPage() {
   const fetchEspecialistas = async () => {
          try{
             setLoading(true)
-            const response = await fetch(`/api/especialistas`)
+            const response = await fetch(`/api/especialistas?simples=true`)
             if (!response.ok) {
                 throw new Error('Erro ao buscar especialistas')
             }
