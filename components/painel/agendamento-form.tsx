@@ -8,9 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/field';
 import { useAuth } from "@/contexts/AuthContext";
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { useEffect, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { maskCPF } from '@/lib/masks';
+import { convertDateTime } from '@/lib/utils';
 
 interface Paciente {
   id_paciente: string
@@ -39,6 +41,24 @@ interface Agenda {
   especialista: {}
 }
 
+const extrairDia = (dataIso: string | Date) => {
+  const data = typeof dataIso === "string" ? new Date(dataIso) : dataIso;
+  // return data.toLocaleDateString("pt-BR", { timeZone: "UTC",  }); // Ex: "16/09/2026"
+  const diaSemana = data.toLocaleDateString('pt-BR', {
+      timeZone: 'UTC',
+      weekday: 'long',
+    });
+
+    // Capitaliza a primeira letra do dia da semana (ex: "Quarta-feira")
+    const diaSemanaFormatado = diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1);
+  const diaFormatado= data.toLocaleDateString("pt-BR", { timeZone: "UTC",  }); // Ex: "16/09/2026"
+  return `${diaSemanaFormatado}, ${diaFormatado}`
+};
+
+const extrairHora = (dataIso: string | Date) => {
+  const data = typeof dataIso === "string" ? new Date(dataIso) : dataIso;
+  return data.toLocaleTimeString("pt-BR", { timeZone: "UTC", hour: "2-digit", minute: "2-digit" }); // Ex: "15:30"
+};
 
 interface PacienteResponse { pacientes: Paciente[] }
 interface EspecialistaResponse { especialistas: Especialista[] }
@@ -68,39 +88,20 @@ export function AgendamentoForm() {
   const [especialistas, setEspecialistas] = useState<EspecialistaResponse['especialistas']>([])
   const [error, setError] = useState('')
   const [agendas, setAgendas] = useState<AgendasRespose['agendas']>([])
-  const [agendasAgrupadas, setAgendasAgrupadas] = useState<Agenda[]>([])
+  const [diaFiltro, setDiaFiltro] = useState<string>("");
 
-  const diasDisponiveis = Object.keys(agendasAgrupadas).sort();
-
-  const [diaSelecionado, setDiaSelecionado] = useState<string | null>(
-    diasDisponiveis[0] || null // Seleciona o primeiro dia automaticamente
+  const diasUnicos = Array.from(
+    new Set(agendas.map((a) => extrairDia(a.data_hora)))
   );
 
-  function agruparAgendasPorDia(agendas: Agenda[]) {
-    const agendasAgrupadas: Record<string, Agenda[]> = {};
+  const agendasFiltradas = agendas.filter(
+    (a) => extrairDia(a.data_hora) === diaFiltro
+  );
 
-    agendas.forEach((agenda) => {
-      const data = new Date(agenda.data_hora);
-
-      // Cria a chave no formato "YYYY-MM-DD" usando UTC para evitar erros de fuso
-      const diaString = data.toLocaleDateString('en-CA', { timeZone: 'UTC' });
-
-      if (!agendasAgrupadas[diaString]) {
-        agendasAgrupadas[diaString] = [];
-      }
-
-      agendasAgrupadas[diaString].push(agenda);
-    });
-
-    // Opcional: Ordenar os horários de cada dia do mais cedo para o mais tarde
-    Object.keys(agendasAgrupadas).forEach(dia => {
-      agendasAgrupadas[dia].sort((a, b) =>
-        new Date(a.data_hora).getTime() - new Date(b.data_hora).getTime()
-      );
-    });
-
-    return agendasAgrupadas;
-  }
+  const handleDiaFiltro = (dia: string | null) => {
+    setDiaFiltro(dia ?? "");
+    setFormData((prev) => ({ ...prev, agenda: null }));
+  };
 
   const fetchPacientes = async () => {
     try {
@@ -159,7 +160,6 @@ export function AgendamentoForm() {
       const data: AgendasRespose = await response.json()
       if (data) {
         setAgendas(data.agendas)
-        setAgendasAgrupadas(data.agendas)
       } else {
         setAgendas([])
       }
@@ -269,32 +269,7 @@ export function AgendamentoForm() {
     }
   }
 
-  const convertDateTime = (dataIso: Date) => {
-    if (!dataIso) return '-';
 
-    const data = typeof dataIso === 'string' ? new Date(dataIso) : dataIso;
-
-    if (isNaN(data.getTime())) return 'Data/Hora inválida';
-
-    const diaSemana = data.toLocaleDateString('pt-BR', {
-      timeZone: 'UTC',
-      weekday: 'long',
-    });
-
-    // Capitaliza a primeira letra do dia da semana (ex: "Quarta-feira")
-    const diaSemanaFormatado = diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1);
-
-    // Formata a data e a hora (ex: "16/09/2026 às 15:30")
-    const dataEHora = data.toLocaleString('pt-BR', {
-      timeZone: 'UTC',
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).replace(', ', ' às ');
-
-    return `${diaSemanaFormatado}, ${dataEHora}`;
-  }
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5 ">
@@ -356,6 +331,61 @@ export function AgendamentoForm() {
           </Select>
         )}
       </Field>
+      <Field id="dia_filtro" label="Data da Consulta" required>
+        {(fieldProps) => (
+          <Select
+            value={diaFiltro}
+            onValueChange={handleDiaFiltro}
+          >
+            <SelectTrigger id="dia_filtro" className="w-full">
+              <SelectValue placeholder="Selecione o dia">
+                {diaFiltro || "Selecione o dia"}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {diasUnicos.map((dia) => (
+                <SelectItem key={dia} value={dia}>
+                  {dia}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </Field>
+
+      <Field id="agenda" label="Horários Disponíveis" required>
+        {(fieldProps) => (
+          <Select
+            value={formData.agenda?.id_agenda || ""}
+            onValueChange={handleAgenda} // Sua função original que atualiza o formData
+            disabled={!diaFiltro} // O campo fica bloqueado até escolherem o dia!
+          >
+            <SelectTrigger id="agenda" className="w-full">
+              <SelectValue placeholder="Selecione o horário">
+                {formData.agenda
+                  ? extrairHora(formData.agenda.data_hora)
+                  : "Selecione o horário"}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {agendasFiltradas.length > 0 ? (
+                agendasFiltradas.map((e) => (
+                  <SelectItem key={e.id_agenda} value={e.id_agenda}>
+                    {extrairHora(e.data_hora)}
+                  </SelectItem>
+                ))
+              ) : (
+                // Exibe uma mensagem bonitinha caso o dia escolhido não tenha vagas 
+                // (embora a lógica do diasUnicos já evite isso)
+                <div className="p-2 text-sm text-muted-foreground text-center">
+                  Nenhum horário disponível.
+                </div>
+              )}
+            </SelectContent>
+          </Select>
+        )}
+      </Field>
+
 
       <Field id="agenda" label="Horários da Agenda Disponíveis" required>
         {(fieldProps) => (
@@ -366,7 +396,7 @@ export function AgendamentoForm() {
             <SelectTrigger id="agenda" className="w-full">
               <SelectValue placeholder="Selecione o horário da consulta">
                 {formData.agenda
-                  ? `${formData.agenda?.data_hora}`
+                  ? `${convertDateTime(formData.agenda?.data_hora)}`
                   : "Selecione o horário da consulta"}
               </SelectValue>
             </SelectTrigger>
