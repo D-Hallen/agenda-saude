@@ -2,57 +2,110 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { LogIn } from 'lucide-react';
+import { Loader2, LogIn } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/field';
 import { useAuth } from "@/contexts/AuthContext";
 import { useEffect, useState } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { maskCPF } from '@/lib/masks';
 
-interface PacienteResponse {
-  pacientes: []
+interface Paciente {
+  id_paciente: string
+  cartao_sus: string
+  usuario: {
+    nome: string,
+    cpf: string
+  }
 }
-interface EspecialistaResponse {
-  especialistas: []
+
+interface Especialista {
+  id_especialista: string
+  conselho: string
+  numero_registro: string
+  especialidade: string
+  usuario: {
+    nome: string
+  }
+}
+
+interface Agenda {
+  id_agenda: string
+  data_hora: Date | string
+  status: string
+  id_especialista: string
+  especialista: {}
 }
 
 
-const formatDate = (date: string) => {
-  const [ano, mes, dia] = date.split('-')
-  return `${dia}/${mes}/${ano}`
-}
+interface PacienteResponse { pacientes: Paciente[] }
+interface EspecialistaResponse { especialistas: Especialista[] }
+interface AgendasRespose { agendas: Agenda[] }
 
 export function AgendamentoForm() {
   const router = useRouter()
-
-  const [formData, setFormData] = useState({
-    nome: '',
-    sexo: '',
+  const [formData, setFormData] = useState<{
+    paciente: Paciente | null
+    especialista: Especialista | null
+    agenda: Agenda | null
+  }>({
+    paciente: null,
+    especialista: null,
+    agenda: null
   })
 
   const camposObrigatorios = [
-    { key: 'nome', label: 'Nome' },
-    { key: 'sexo', label: 'Sexo' },
+    { key: 'paciente', label: 'Paciente' },
+    { key: 'especialista', label: 'Especialista' },
+    { key: 'agenda', label: 'Agenda' }
   ]
 
   const [erro, setErro] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const [pacientes, setPacientes] = useState([])
-  const [especialistas, setEspecialistas] = useState([])
+  const [pacientes, setPacientes] = useState<PacienteResponse['pacientes']>([])
+  const [especialistas, setEspecialistas] = useState<EspecialistaResponse['especialistas']>([])
   const [error, setError] = useState('')
-  const [pacienteSearchTerm, setPacienteSearchTerm] = useState('')
-  const [especialistaSearchTerm, setEspecialistaSearchTerm] = useState('')
+  const [agendas, setAgendas] = useState<AgendasRespose['agendas']>([])
+  const [agendasAgrupadas, setAgendasAgrupadas] = useState<Agenda[]>([])
 
-  const { user } = useAuth()
+  const diasDisponiveis = Object.keys(agendasAgrupadas).sort();
 
+  const [diaSelecionado, setDiaSelecionado] = useState<string | null>(
+    diasDisponiveis[0] || null // Seleciona o primeiro dia automaticamente
+  );
 
-  const fetchPacientes = async (search: string = pacienteSearchTerm) => {
+  function agruparAgendasPorDia(agendas: Agenda[]) {
+    const agendasAgrupadas: Record<string, Agenda[]> = {};
+
+    agendas.forEach((agenda) => {
+      const data = new Date(agenda.data_hora);
+
+      // Cria a chave no formato "YYYY-MM-DD" usando UTC para evitar erros de fuso
+      const diaString = data.toLocaleDateString('en-CA', { timeZone: 'UTC' });
+
+      if (!agendasAgrupadas[diaString]) {
+        agendasAgrupadas[diaString] = [];
+      }
+
+      agendasAgrupadas[diaString].push(agenda);
+    });
+
+    // Opcional: Ordenar os horários de cada dia do mais cedo para o mais tarde
+    Object.keys(agendasAgrupadas).forEach(dia => {
+      agendasAgrupadas[dia].sort((a, b) =>
+        new Date(a.data_hora).getTime() - new Date(b.data_hora).getTime()
+      );
+    });
+
+    return agendasAgrupadas;
+  }
+
+  const fetchPacientes = async () => {
     try {
       setLoading(true)
-      const params = new URLSearchParams({ search });
-      if (search) params.append('nome', search);
-      const response = await fetch(`/api/pacientes?simples=true&${params.toString()}`)
+      const response = await fetch(`/api/pacientes?simples=true}`)
       if (!response.ok) {
         throw new Error('Erro ao buscar pacientes')
       }
@@ -72,12 +125,10 @@ export function AgendamentoForm() {
     }
   }
 
-  const fetchEspecialistas = async (search: string = especialistaSearchTerm) => {
+  const fetchEspecialistas = async () => {
     try {
       setLoading(true)
-      const params = new URLSearchParams({ search });
-      if (search) params.append('nome', search);
-      const response = await fetch(`/api/especialistas?${params.toString()}`)
+      const response = await fetch(`/api/especialistas?simples=true}`)
       if (!response.ok) {
         throw new Error('Erro ao buscar especialistas')
       }
@@ -97,24 +148,81 @@ export function AgendamentoForm() {
     }
   }
 
+  const fetchAgenda = async (especialista: Especialista) => {
+    try {
+      setLoading(true)
+      const response = await fetch(`/api/agendas?status=DISPONIVEL&id_especialista=${especialista.id_especialista}`)
+      if (!response.ok) {
+        throw new Error('Erro ao buscar agendas do especialista')
+      }
+
+      const data: AgendasRespose = await response.json()
+      if (data) {
+        setAgendas(data.agendas)
+        setAgendasAgrupadas(data.agendas)
+      } else {
+        setAgendas([])
+      }
+    } catch (error: any) {
+      setError(error.message)
+      console.error('Erro ao buscar agendas do especialista:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
   useEffect(() => {
     fetchPacientes()
     fetchEspecialistas()
   }, [])
 
+  const handlePaciente = (idSelecionado: string | null) => {
+    if (!idSelecionado) return
 
+    const paciente = pacientes.find(
+      (e) => e.id_paciente === idSelecionado
+    );
 
+    if (paciente) {
+      setFormData((prev) => ({
+        ...prev,
+        paciente: paciente,
+      }));
+    }
+  };
+  const handleAgenda = (idSelecionado: string | null) => {
+    if (!idSelecionado) return
 
+    const agenda = agendas.find(
+      (e) => e.id_agenda === idSelecionado
+    );
 
+    if (agenda) {
+      setFormData((prev) => ({
+        ...prev,
+        agenda: agenda,
+      }));
+    }
+  };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target
-    setFormData((prevData) => ({
-      ...prevData,
-      [name]: value
-    }))
+  const handleEspecialista = async (idSelecionado: string | null) => {
+    if (!idSelecionado) return
+
+    const especialista = especialistas.find(
+      (e) => e.id_especialista === idSelecionado
+    );
+
+    if (especialista) {
+      setFormData((prev) => ({
+        ...prev,
+        especialista: especialista,
+        agenda: null
+      }));
+    }
+
+    if (!especialista) return
+    fetchAgenda(especialista)
   }
-
 
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -128,8 +236,12 @@ export function AgendamentoForm() {
 
     if (campoVazio) {
       setErro(`O campo "${campoVazio.label}" é obrigatório.`)
+      setLoading(false)
       return
     }
+    console.log(formData)
+    console.log(agendas)
+    return
 
     try {
       const response = await fetch('/api/auth/register', {
@@ -150,28 +262,124 @@ export function AgendamentoForm() {
       setErro(null)
 
       router.push('/login')
-    } catch (error) {
+    } catch (error: any) {
       setErro('Ocorreu um erro ao criar a conta. Tente novamente.' + (error instanceof Error ? ` Detalhes: ${error.message}` : ''))
     } finally {
       setLoading(false)
     }
   }
 
+  const convertDateTime = (dataIso: Date) => {
+    if (!dataIso) return '-';
+
+    const data = typeof dataIso === 'string' ? new Date(dataIso) : dataIso;
+
+    if (isNaN(data.getTime())) return 'Data/Hora inválida';
+
+    const diaSemana = data.toLocaleDateString('pt-BR', {
+      timeZone: 'UTC',
+      weekday: 'long',
+    });
+
+    // Capitaliza a primeira letra do dia da semana (ex: "Quarta-feira")
+    const diaSemanaFormatado = diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1);
+
+    // Formata a data e a hora (ex: "16/09/2026 às 15:30")
+    const dataEHora = data.toLocaleString('pt-BR', {
+      timeZone: 'UTC',
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).replace(', ', ' às ');
+
+    return `${diaSemanaFormatado}, ${dataEHora}`;
+  }
+
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5 ">
-      <Field id="nome" label="Nome" required>
+      {
+        loading ? (
+          <div className="fixed flex items-center justify-center border rounded-lg p-4 mb-4 bg-muted/80">
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <p>Carregando...</p>
+          </div>
+        ) : (
+          <></>
+        )
+      }
+      <Field id="paciente" label="Paciente" required>
         {(fieldProps) => (
-          <Input
-            {...fieldProps}
-            inputMode="text"
-            autoComplete="name"
-            placeholder="Digite seu nome completo"
-            name="nome"
-            value={formData.nome}
-            onChange={handleChange}
-          />
+          <Select
+            value={formData.paciente?.id_paciente || ""}
+            onValueChange={handlePaciente}
+          >
+            <SelectTrigger id="especialista" className="w-full">
+              <SelectValue placeholder="Selecione o especialista da consulta">
+                {formData.paciente
+                  ? `${formData.paciente.usuario.nome} - ${maskCPF(formData.paciente.usuario.cpf)}`
+                  : "Selecione o paciente da consulta"}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {pacientes.map((e) => (
+                // O value transporta apenas a string única
+                <SelectItem key={e.id_paciente} value={e.id_paciente}>
+                  {e.usuario.nome} - {maskCPF(e.usuario.cpf)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         )}
+      </Field>
+      <Field id="especialista" label="Especialista" required>
+        {(fieldProps) => (
+          <Select
+            value={formData.especialista?.id_especialista || ""}
+            onValueChange={handleEspecialista}
+          >
+            <SelectTrigger id="especialista" className="w-full">
+              <SelectValue placeholder="Selecione o especialista da consulta">
+                {formData.especialista
+                  ? `${formData.especialista.usuario.nome} - ${formData.especialista.especialidade}`
+                  : "Selecione o especialista da consulta"}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {especialistas.map((e) => (
+                // O value transporta apenas a string única
+                <SelectItem key={e.id_especialista} value={e.id_especialista}>
+                  {e.usuario.nome} - {e.especialidade}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </Field>
 
+      <Field id="agenda" label="Horários da Agenda Disponíveis" required>
+        {(fieldProps) => (
+          <Select
+            value={formData.agenda?.id_agenda || ""}
+            onValueChange={handleAgenda}
+          >
+            <SelectTrigger id="agenda" className="w-full">
+              <SelectValue placeholder="Selecione o horário da consulta">
+                {formData.agenda
+                  ? `${formData.agenda?.data_hora}`
+                  : "Selecione o horário da consulta"}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {agendas.map((e) => (
+                // O value transporta apenas a string única
+                <SelectItem key={e.id_agenda} value={e.id_agenda}>
+                  {convertDateTime(e.data_hora)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
       </Field>
 
 

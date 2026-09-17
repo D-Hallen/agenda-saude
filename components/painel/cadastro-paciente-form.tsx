@@ -15,40 +15,12 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { validSenha } from '@/lib/valid-senha';
 
-const especialidades = [
-  'Clínica Geral',
-  'Pediatria',
-  'Ginecologia e Obstetrícia',
-  'Cardiologia',
-  'Dermatologia',
-  'Enfermagem',
-  'Nutrição',
-  'Psicologia',
-  'Odontologia',
-  'Fisioterapia',
-]
-
-const conselho = [
-  "CRM",
-  "COREN",
-  "CRO",
-  "CRN",
-  "CRP",
-  "CREFITO"
-]
-
 const Sexo = [
   'MASCULINO',
   'FEMININO',
   'OUTRO'
 ]
 
-const Cargo = [
-  "COORDENADOR",
-  "RECEPCAO",
-  "GESTOR",
-  "TI"
-]
 
 const camposObrigatorios = [
   { key: 'nome', label: 'Nome' },
@@ -104,6 +76,11 @@ export function CadastroPacienteForm({ onSuccess, onClose }: { onSuccess: () => 
 
     if (onlyDigits(formData.cpf).length !== 11) {
       setErro('Informe um CPF válido com 11 dígitos.')
+      return
+    }
+
+    if (onlyDigits(formData.cartao_sus).length !== 15) {
+      setErro('Informe um Cartão do SUS válido com 15 dígitos.')
       return
     }
 

@@ -83,12 +83,20 @@ const { pathname } = req.nextUrl
       return NextResponse.json({ message: 'Acesso Negado: Permissão Insuficiente' }, { status: 403 });
     }
 
-    if (
-      pathname.startsWith('/api/especialistas') 
-      && userRole !== 'ESPECIALISTA' 
-      && userRole !== 'ADMINISTRADOR'
-    ) {
-      return NextResponse.json({ message: 'Acesso Negado: Permissão Insuficiente' }, { status: 403 });
+    if (pathname.startsWith('/api/especialistas')) {
+      if (userRole === 'PACIENTE') {
+        if (req.method !== 'GET') {
+          return NextResponse.json(
+            { message: 'Acesso Negado: Pacientes não podem alterar especialistas' }, 
+            { status: 403 }
+          );
+        }
+      } else if (userRole !== 'ESPECIALISTA' && userRole !== 'ADMINISTRADOR') {
+        return NextResponse.json(
+          { message: 'Acesso Negado: Permissão Insuficiente' }, 
+          { status: 403 }
+        );
+      }
     }
 
     const requestHeaders = new Headers(req.headers);
