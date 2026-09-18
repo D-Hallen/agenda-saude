@@ -6,7 +6,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 
-export const convertDateTime = (dataIso: Date) => {
+export const convertDateTime = (dataIso: Date | string) => {
     if (!dataIso) return '-';
 
     const data = typeof dataIso === 'string' ? new Date(dataIso) : dataIso;

@@ -10,8 +10,6 @@ import { useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { Loader2, Save, X } from 'lucide-react';
-import { type DateRange } from "react-day-picker"
-import { addDays } from 'date-fns';
 import { Checkbox } from '@/components/ui/checkbox';
 import { maskHora } from '@/lib/masks';
 
@@ -48,11 +46,12 @@ export function AgendaCalendarioCadastro({ onSuccess, onClose, especialistas }: 
     const [erro, setErro] = useState<string | null>(null)
 
     const [formData, setFormData] = useState({
-        especialista: '',
+        especialista: null as Especialista | null,
         periodo_inicio: '',
         periodo_final: '',
         horarioInicio: '',
         horarioFim: '',
+        dias_semana: [] as number[],
         duracao: ''
     })
 
@@ -86,10 +85,35 @@ export function AgendaCalendarioCadastro({ onSuccess, onClose, especialistas }: 
         "1 HORA": 60,
     };
 
+    const handleEspecialista = async (idSelecionado: string | null) => {
+        if (!idSelecionado) return
+
+        const especialista = especialistas.find(
+            (e) => e.id_especialista === idSelecionado
+        );
+
+        if (especialista) {
+            setFormData((prev) => ({
+                ...prev,
+                especialista: especialista,
+                agenda: null
+            }));
+        }
+
+        if (!especialista) return
+    }
+
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setErro(null)
         setLoading(true)
+
+        if (!formData.dias_semana || formData.dias_semana.length === 0) {
+            setErro("Valores Inválidos: Selecione pelo menos um dia da semana.");
+            setLoading(false)
+            return;
+        }
 
         try {
             const minutosPorConsulta = duracaoMap[formData.duracao] || 30;
@@ -105,48 +129,51 @@ export function AgendaCalendarioCadastro({ onSuccess, onClose, especialistas }: 
             const [horaIni, minIni] = formData.horarioInicio.split(':').map(Number);
             const [horaFim, minFim] = formData.horarioFim.split(':').map(Number);
 
-            if (horaIni > 23 || horaFim >23 || minIni >59 || minFim > 59){
+            if (horaIni > 23 || horaFim > 23 || minIni > 59 || minFim > 59) {
                 setErro("Valores Inválidos: Horário Inválido.")
                 return
             }
 
-            if (dataFinal < dataAtual){
+            if (dataFinal < dataAtual) {
                 setErro("Valores Inválidos: Data Inicial maior que Data Final.")
                 return
             }
 
-            // 3. Loop: Passar por cada dia entre o início e o fim
             while (dataAtual <= dataFinal) {
 
-                // Cria o marco zero (início do turno) para o dia atual
-                let turnoAtual = new Date(dataAtual);
-                turnoAtual.setHours(horaIni, minIni, 0, 0);
+                // NOVO: Pega o dia da semana atual (0=Dom, 1=Seg, 2=Ter, 3=Qua, 4=Qui, 5=Sex, 6=Sáb)
+                const diaDaSemanaAtual = dataAtual.getDay();
 
-                // Cria o marco final (fim do turno) para o dia atual
-                const limiteDiario = new Date(dataAtual);
-                limiteDiario.setHours(horaFim, minFim, 0, 0);
+                // Verifica se o dia de hoje está no array de selecionados
+                if (formData.dias_semana.includes(diaDaSemanaAtual)) {
 
-                // 4. Loop: Fatiar o horário do dia usando a duração em minutos
-                while (turnoAtual < limiteDiario) {
-                    // Calcula onde esta consulta específica terminaria
-                    const terminoDestaConsulta = new Date(turnoAtual.getTime() + minutosPorConsulta * 60000);
+                    // Cria o marco zero (início do turno) para o dia atual
+                    let turnoAtual = new Date(dataAtual);
+                    turnoAtual.setHours(horaIni, minIni, 0, 0);
 
-                    // Só cria a vaga se o tempo da consulta não ultrapassar o horário final do expediente
-                    if (terminoDestaConsulta <= limiteDiario) {
-                        horariosGerados.push(turnoAtual.toISOString());
+                    // Cria o marco final (fim do turno) para o dia atual
+                    const limiteDiario = new Date(dataAtual);
+                    limiteDiario.setHours(horaFim, minFim, 0, 0);
+
+                    // 4. Loop: Fatiar o horário do dia usando a duração em minutos
+                    while (turnoAtual < limiteDiario) {
+                        const terminoDestaConsulta = new Date(turnoAtual.getTime() + minutosPorConsulta * 60000);
+
+                        if (terminoDestaConsulta <= limiteDiario) {
+                            horariosGerados.push(turnoAtual.toISOString());
+                        }
+
+                        turnoAtual = terminoDestaConsulta;
                     }
+                } // <-- Fim do bloco IF do dia da semana
 
-                    // Pula o ponteiro para o horário da próxima consulta
-                    turnoAtual = terminoDestaConsulta;
-                }
-
-                // Avança para o dia seguinte
+                // Avança para o dia seguinte (IMPORTANTE: DEVE FICAR FORA DO IF)
                 dataAtual.setDate(dataAtual.getDate() + 1);
             }
 
             // 5. Monta o payload exatamente como o Zod do Back-end exige
             const payloadEnvio = {
-                id_especialista: formData.especialista.id_especialista,
+                id_especialista: formData.especialista?.id_especialista,
                 horarios: horariosGerados,
             };
 
@@ -168,9 +195,23 @@ export function AgendaCalendarioCadastro({ onSuccess, onClose, especialistas }: 
 
         } catch (error) {
             console.error("Erro ao gerar agenda:", error);
-        } finally{
+        } finally {
             setLoading(false)
         }
+    };
+
+    const handleDiaSemana = (valorDia: number, isChecked: boolean) => {
+        setFormData((prev) => {
+            const diasSelecionados = prev.dias_semana || []; // Inicia vazio se não existir
+
+            if (isChecked) {
+                // Adiciona o dia selecionado
+                return { ...prev, dias_semana: [...diasSelecionados, valorDia] };
+            } else {
+                // Remove o dia desmarcado
+                return { ...prev, dias_semana: diasSelecionados.filter((d: number) => d !== valorDia) };
+            }
+        });
     };
 
 
@@ -202,20 +243,20 @@ export function AgendaCalendarioCadastro({ onSuccess, onClose, especialistas }: 
                     <Field id="especialista" label="Especialista" required>
                         {(fieldProps) => (
                             <Select
-                                value={formData.especialista ? formData.especialista.usuario.nome + ' - ' + formData.especialista.especialidade : ''}
-                                onValueChange={(value) =>
-                                    setFormData((prevData) => ({
-                                        ...prevData,
-                                        especialista: value ? value : '',
-                                    }))
-                                }
+                                value={formData.especialista?.id_especialista || ""}
+                                onValueChange={handleEspecialista}
                             >
                                 <SelectTrigger id="especialista" className="w-full">
-                                    <SelectValue placeholder="Selecione o especialista" />
+                                    <SelectValue placeholder="Selecione o especialista da consulta">
+                                        {formData.especialista
+                                            ? `${formData.especialista.usuario.nome} - ${formData.especialista.especialidade}`
+                                            : "Selecione o especialista da consulta"}
+                                    </SelectValue>
                                 </SelectTrigger>
                                 <SelectContent>
                                     {especialistas.map((e) => (
-                                        <SelectItem key={e.id_especialista} value={e}>
+                                        // O value transporta apenas a string única
+                                        <SelectItem key={e.id_especialista} value={e.id_especialista}>
                                             {e.usuario.nome} - {e.especialidade}
                                         </SelectItem>
                                     ))}
@@ -302,7 +343,11 @@ export function AgendaCalendarioCadastro({ onSuccess, onClose, especialistas }: 
                             <div className="flex flex-wrap gap-4">
                                 {diasSemana.map((dia) => (
                                     <label key={dia.value} className="flex items-center gap-2 text-sm">
-                                        <Checkbox id={dia.dia} />
+                                        <Checkbox
+                                            id={dia.dia}
+                                            checked={formData.dias_semana?.includes(dia.value)}
+                                            onCheckedChange={(checked) => handleDiaSemana(dia.value, checked as boolean)}
+                                        />
                                         <span>{dia.label}</span>
                                     </label>
                                 ))}

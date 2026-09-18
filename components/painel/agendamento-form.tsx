@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { maskCPF } from '@/lib/masks';
 import { convertDateTime } from '@/lib/utils';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../ui/alert-dialog';
 
 interface Paciente {
   id_paciente: string
@@ -45,13 +46,13 @@ const extrairDia = (dataIso: string | Date) => {
   const data = typeof dataIso === "string" ? new Date(dataIso) : dataIso;
   // return data.toLocaleDateString("pt-BR", { timeZone: "UTC",  }); // Ex: "16/09/2026"
   const diaSemana = data.toLocaleDateString('pt-BR', {
-      timeZone: 'UTC',
-      weekday: 'long',
-    });
+    timeZone: 'UTC',
+    weekday: 'long',
+  });
 
-    // Capitaliza a primeira letra do dia da semana (ex: "Quarta-feira")
-    const diaSemanaFormatado = diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1);
-  const diaFormatado= data.toLocaleDateString("pt-BR", { timeZone: "UTC",  }); // Ex: "16/09/2026"
+  // Capitaliza a primeira letra do dia da semana (ex: "Quarta-feira")
+  const diaSemanaFormatado = diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1);
+  const diaFormatado = data.toLocaleDateString("pt-BR", { timeZone: "UTC", }); // Ex: "16/09/2026"
   return `${diaSemanaFormatado}, ${diaFormatado}`
 };
 
@@ -89,6 +90,7 @@ export function AgendamentoForm() {
   const [error, setError] = useState('')
   const [agendas, setAgendas] = useState<AgendasRespose['agendas']>([])
   const [diaFiltro, setDiaFiltro] = useState<string>("");
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState (false);
 
   const diasUnicos = Array.from(
     new Set(agendas.map((a) => extrairDia(a.data_hora)))
@@ -227,7 +229,6 @@ export function AgendamentoForm() {
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     setErro(null)
-    setLoading(true)
 
     const campoVazio = camposObrigatorios.find(({ key }) => {
       const valor = String(formData[key as keyof typeof formData] ?? '').trim()
@@ -240,36 +241,39 @@ export function AgendamentoForm() {
       return
     }
     console.log(formData)
-    console.log(agendas)
+    setConfirmDialogOpen(true)
     return
+  }
 
-    try {
-      const response = await fetch('/api/auth/register', {
+  const handleCreation = async () => {
+    setLoading(true)
+    try{
+      const response = await fetch ('/api/agendamento', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify(formData)
+        body: JSON.stringify({
+          id_agenda: formData.agenda?.id_agenda,
+          id_paciente: formData.paciente?.id_paciente
+        })
       })
-
       const data = await response.json()
       if (!response.ok || data.error) {
-        setErro(data.error || 'Ocorreu um erro ao criar a conta.' + (data.message ? ` Detalhes: ${data.message}` : ''))
+        setErro(data.error || 'Ocorreu um erro ao criar agendamento.' + (data.message ? ` Detalhes: ${data.message}` : ''))
         return
       }
 
-      alert('Conta criada com sucesso! Você será redirecionado para a página de login.')
+      alert('Agendamento realizado com sucesso!')
       setErro(null)
-
-      router.push('/login')
-    } catch (error: any) {
-      setErro('Ocorreu um erro ao criar a conta. Tente novamente.' + (error instanceof Error ? ` Detalhes: ${error.message}` : ''))
+    }catch (error: any) {
+      setErro('Ocorreu um erro ao criar o agendamento. Tente novamente.' + (error instanceof Error ? ` Detalhes: ${error.message}` : ''))
     } finally {
       setLoading(false)
+      setConfirmDialogOpen(false)
     }
+    
   }
-
-
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5 ">
@@ -336,6 +340,7 @@ export function AgendamentoForm() {
           <Select
             value={diaFiltro}
             onValueChange={handleDiaFiltro}
+            disabled={formData.especialista == null}
           >
             <SelectTrigger id="dia_filtro" className="w-full">
               <SelectValue placeholder="Selecione o dia">
@@ -387,7 +392,7 @@ export function AgendamentoForm() {
       </Field>
 
 
-      <Field id="agenda" label="Horários da Agenda Disponíveis" required>
+      {/* <Field id="agenda" label="Horários da Agenda Disponíveis" required>
         {(fieldProps) => (
           <Select
             value={formData.agenda?.id_agenda || ""}
@@ -410,7 +415,7 @@ export function AgendamentoForm() {
             </SelectContent>
           </Select>
         )}
-      </Field>
+      </Field> */}
 
 
       {erro && (
@@ -425,6 +430,21 @@ export function AgendamentoForm() {
         Cadastrar
       </Button>
 
+      <AlertDialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirme o agendamento</AlertDialogTitle>
+            <AlertDialogDescription>
+              <span>Deseja agendar uma consulta do paciente <b className="text-primary">{formData.paciente?.usuario.nome}</b> com  <b className="text-primary">{formData.especialista?.usuario.nome}</b> em </span>
+              <span className="text-primary font-bold">{formData.agenda?.data_hora? convertDateTime(formData.agenda?.data_hora) : ''}</span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction variant={"default"} onClick={handleCreation}>Agendar</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </form>
   )
 }
