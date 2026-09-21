@@ -7,7 +7,7 @@ const createAgendaSchema = z.object({
   id_especialista: z.uuid("ID do especialista inválido"),
   horarios: z.array(
     z.coerce.date({
-      errorMap: () => ({ message: "Data e hora inválidas. Use o padrão ISO 8601." }),
+      error: "Data e hora inválidas. Use o padrão ISO 8601.",
     })
   ).min(1, "É necessário enviar pelo menos um horário para abrir a agenda."),
 });
@@ -50,8 +50,8 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(
-      { 
-        message: "Horários disponibilizados com sucesso", 
+      {
+        message: "Horários disponibilizados com sucesso",
         vagasAbertas: insercao.count // Retorna quantos slots foram criados
       },
       { status: 201 }
@@ -70,8 +70,12 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const id_especialista = searchParams.get("id_especialista");
-    const especialidade = searchParams.get("especialidade")
+    const especialidade = searchParams.get("especialidade");
+    const novas = searchParams.get("novas");
     
+    // Captura a role para proteção de dados
+    const userRole = req.headers.get("x-user-role");
+
     // Converte o status enviado via query para usar no Prisma, se existir
     const statusParam = searchParams.get("status");
     const statusValido = ["DISPONIVEL", "RESERVADO", "CANCELADO", "CONCLUIDO"].includes(statusParam || "");
@@ -79,21 +83,50 @@ export async function GET(req: NextRequest) {
     const whereClause: any = {};
     if (id_especialista) whereClause.id_especialista = id_especialista;
     if (statusValido) whereClause.status = statusParam;
-    if (especialidade) whereClause.especialista = {
+    if (especialidade) {
+      whereClause.especialista = {
         especialidade: {
           contains: especialidade,
           mode: 'insensitive'
         },
       };
+    }
 
+    if (novas) {
+      whereClause.data_hora = {
+        gte: new Date(),
+      };
+    }
+
+    // 1. Montamos a cláusula Include básica (Segura para todos, incluindo pacientes)
+    const includeClause: any = {
+      especialista: {
+        select: { especialidade: true, usuario: { select: { nome: true } } }
+      }
+    };
+
+    // 2. Trava de Segurança: Inclui detalhes do paciente apenas se for funcionário
+    if (userRole === "ADMINISTRADOR" || userRole === "ESPECIALISTA") {
+      includeClause.agendamento = {
+        select: {
+          id_agendamento: true,
+          paciente: {
+            select: {
+              cartao_sus: true,
+              usuario: {
+                select: { nome: true }
+              }
+            }
+          }
+        }
+      };
+    }
+
+    // 3. Executa a busca
     const agendas = await prisma.agenda.findMany({
       where: whereClause,
-      orderBy: { data_hora: 'asc' }, // Ordena por data e hora crescente
-      include: {
-        especialista: {
-          select: { especialidade: true, usuario: { select: { nome: true } } }
-        }
-      }
+      orderBy: { data_hora: 'asc' },
+      include: includeClause
     });
 
     return NextResponse.json({ agendas });

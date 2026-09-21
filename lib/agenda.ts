@@ -1,69 +1,4 @@
-export type Especialista = {
-  id: string
-  nome: string
-  especialidade: string
-  /** Classe de cor de fundo (token de tema) usada para identificar o profissional. */
-  cor: string
-  /** Iniciais para exibição compacta. */
-  iniciais: string
-}
-
-export const especialistas: Especialista[] = [
-  {
-    id: 'ana',
-    nome: 'Dra. Ana Ribeiro',
-    especialidade: 'Clínica Geral',
-    cor: 'bg-[var(--chart-1)]',
-    iniciais: 'AR',
-  },
-  {
-    id: 'carlos',
-    nome: 'Dr. Carlos Mendes',
-    especialidade: 'Pediatria',
-    cor: 'bg-[var(--chart-2)]',
-    iniciais: 'CM',
-  },
-  {
-    id: 'beatriz',
-    nome: 'Dra. Beatriz Souza',
-    especialidade: 'Ginecologia',
-    cor: 'bg-[var(--chart-3)]',
-    iniciais: 'BS',
-  },
-  {
-    id: 'paulo',
-    nome: 'Dr. Paulo Lima',
-    especialidade: 'Cardiologia',
-    cor: 'bg-[var(--chart-4)]',
-    iniciais: 'PL',
-  },
-]
-
-export function especialistaPorId(id: string) {
-  return especialistas.find((e) => e.id === id)
-}
-
-/** Horários de atendimento (pausa para almoço às 12h). */
-export const horarios = [7, 8, 9, 10, 11, 13, 14, 15, 16, 17]
-
-export const nomesDiasCurto = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
-
-const pacientes = [
-  'João da Silva',
-  'Maria Oliveira',
-  'Antônio Pereira',
-  'Francisca Santos',
-  'José Souza',
-  'Ana Costa',
-  'Carlos Rodrigues',
-  'Luiza Almeida',
-  'Pedro Lima',
-  'Sofia Fernandes',
-  'Miguel Araújo',
-  'Helena Ribeiro',
-]
-
-/* ----------------------------- Utilitários de data ----------------------------- */
+import { Agenda, Agendamento, Especialista } from "./utils";
 
 export function chaveData(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
@@ -118,6 +53,7 @@ export function gradeDoMes(d: Date) {
 }
 
 export function ehFimDeSemana(d: Date) {
+  if (!d) return -1
   const dia = d.getDay()
   return dia === 0 || dia === 6
 }
@@ -126,64 +62,113 @@ export function formatarHora(h: number) {
   return `${String(h).padStart(2, '0')}:00`
 }
 
-/* ----------------------------- Dados de agendamento ----------------------------- */
+export const horarios = [7, 8, 9, 10, 11, 13, 14, 15, 16, 17]
+export const nomesDiasCurto = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
-function hash(str: string) {
-  let h = 0
-  for (let i = 0; i < str.length; i++) {
-    h = (h * 31 + str.charCodeAt(i)) | 0
-  }
-  return Math.abs(h)
+/* ----------------------------- Funções de filtro ----------------------------- */
+
+/** Filtra agendamentos por especialista. */
+export function filtrarPorEspecialista(
+  agendamentos: Agendamento[],
+  idEspecialista: string | 'todos',
+) {
+  if (idEspecialista === 'todos') return agendamentos
+  return agendamentos.filter((a) => a.agenda.id_especialista === idEspecialista)
 }
 
-export type Agendamento = {
-  paciente: string
+/** Filtra agendamentos por data. */
+export function filtrarPorData(agendamentos: Agendamento[], data: Date) {
+  return agendamentos.filter((a) => {
+    const dataAgenda = new Date(a.agenda.data_hora)
+    return mesmaData(dataAgenda, data)
+  })
 }
 
-/**
- * Retorna o agendamento (determinístico) de um horário para um especialista,
- * ou null quando o horário está vago. Não há atendimento em fins de semana.
- */
-export function agendamentoDe(
+/** Filtra agendamentos por range de datas. */
+export function filtrarPorRange(agendamentos: Agendamento[], dataInicio: Date, dataFim: Date) {
+  return agendamentos.filter((a) => {
+    const dataAgenda = new Date(a.agenda.data_hora)
+    return dataAgenda >= dataInicio && dataAgenda <= dataFim
+  })
+}
+
+/* ----------------------------- Resumos ----------------------------- */
+
+/** Total de horários ocupados e vagos em um dia. */
+export function resumoDia(
+  agendamentos: Agendamento[],
+  agendas: Agenda[],
+  data: Date,
+  especialistas: Especialista[],
+  filtroEspecialista: string | 'todos',
+) {
+  if (ehFimDeSemana(data)) return { ocupados: 0, vagos: 0, total: 0 }
+
+  const agendamentosDodia = filtrarPorData(agendamentos, data)
+  const agendamentosFiltrados = filtrarPorEspecialista(agendamentosDodia, filtroEspecialista)
+
+  const idsEspecialistas =
+    filtroEspecialista === 'todos'
+      ? especialistas.map((e) => e.id_especialista)
+      : [filtroEspecialista]
+
+  const ocupados = agendamentosFiltrados.length
+  const total = idsEspecialistas.length * horarios.length
+  const vagos = total - ocupados
+
+  return { ocupados, vagos, total }
+}
+
+/** Agendamentos de uma célula (dia + hora) com filtro por especialista. */
+export function celulaSemana(
+  agendamentos: Agendamento[],
   data: Date,
   hora: number,
-  especialistaId: string,
-): Agendamento | null {
-  if (ehFimDeSemana(data)) return null
-  const h = hash(`${chaveData(data)}-${hora}-${especialistaId}`)
-  if (h % 100 < 55) {
-    return { paciente: pacientes[h % pacientes.length] }
-  }
-  return null
-}
-
-export type IdEspecialistaFiltro = string | 'todos'
-
-function idsSelecionados(filtro: IdEspecialistaFiltro) {
-  return filtro === 'todos' ? especialistas.map((e) => e.id) : [filtro]
-}
-
-/** Total de horários ocupados e vagos em um dia, para o filtro selecionado. */
-export function resumoDia(data: Date, filtro: IdEspecialistaFiltro) {
-  if (ehFimDeSemana(data)) return { ocupados: 0, vagos: 0, total: 0 }
-  const ids = idsSelecionados(filtro)
-  let ocupados = 0
-  for (const id of ids) {
-    for (const h of horarios) {
-      if (agendamentoDe(data, h, id)) ocupados++
-    }
-  }
-  const total = ids.length * horarios.length
-  return { ocupados, vagos: total - ocupados, total }
-}
-
-/** Agendamentos de uma célula (dia + hora) para o filtro, com dados do especialista. */
-export function celulaSemana(data: Date, hora: number, filtro: IdEspecialistaFiltro) {
-  const ids = idsSelecionados(filtro)
-  const ocupados = ids
-    .map((id) => ({ especialista: especialistaPorId(id)!, agendamento: agendamentoDe(data, hora, id) }))
-    .filter((x): x is { especialista: Especialista; agendamento: Agendamento } =>
-      Boolean(x.agendamento),
+  filtroEspecialista: string | 'todos',
+  especialistas: Especialista[],
+) {
+  const agendamentosDodia = filtrarPorData(agendamentos, data)
+  const agendamentosFiltrados = agendamentosDodia.filter((a) => {
+    const dataAgenda = new Date(a.agenda.data_hora)
+    return (
+      dataAgenda.getHours() === hora &&
+      (filtroEspecialista === 'todos' ||
+        a.agenda.id_especialista === filtroEspecialista)
     )
-  return { ocupados, vagos: ids.length - ocupados.length }
+  })
+
+  const idsEspecialistas =
+    filtroEspecialista === 'todos'
+      ? especialistas.map((e) => e.id_especialista)
+      : [filtroEspecialista]
+
+  const ocupados = agendamentosFiltrados
+  const vagos = idsEspecialistas.length - ocupados.length
+
+  return { ocupados, vagos }
+}
+
+/** Mapa de cores para cada especialista (para visual no calendário). */
+export function mapaCoresEspecialistas(especialistas: Especialista[]): Record<string, string> {
+  const cores = [
+    'bg-[var(--chart-1)]',
+    'bg-[var(--chart-2)]',
+    'bg-[var(--chart-3)]',
+    'bg-[var(--chart-4)]',
+  ]
+  const mapa: Record<string, string> = {}
+  especialistas.forEach((e, idx) => {
+    mapa[e.id_especialista] = cores[idx % cores.length]
+  })
+  return mapa
+}
+
+/** Iniciais do especialista para exibição compacta. */
+export function iniciaisEspecialista(nome: string): string {
+  return nome
+    .split(' ')
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join('')
+    .toUpperCase()
 }

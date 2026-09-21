@@ -123,8 +123,8 @@ export function AgendaCalendarioCadastro({ onSuccess, onClose, especialistas }: 
             const [anoIni, mesIni, diaIni] = formData.periodo_inicio.split('-').map(Number);
             const [anoFim, mesFim, diaFim] = formData.periodo_final.split('-').map(Number);
 
-            const dataAtual = new Date(anoIni, mesIni - 1, diaIni);
-            const dataFinal = new Date(anoFim, mesFim - 1, diaFim);
+            const dataAtual = new Date(Date.UTC(anoIni, mesIni - 1, diaIni));
+            const dataFinal = new Date(Date.UTC(anoFim, mesFim - 1, diaFim));
 
             const [horaIni, minIni] = formData.horarioInicio.split(':').map(Number);
             const [horaFim, minFim] = formData.horarioFim.split(':').map(Number);
@@ -141,21 +141,16 @@ export function AgendaCalendarioCadastro({ onSuccess, onClose, especialistas }: 
 
             while (dataAtual <= dataFinal) {
 
-                // NOVO: Pega o dia da semana atual (0=Dom, 1=Seg, 2=Ter, 3=Qua, 4=Qui, 5=Sex, 6=Sáb)
-                const diaDaSemanaAtual = dataAtual.getDay();
+                const diaDaSemanaAtual = dataAtual.getUTCDay();
 
-                // Verifica se o dia de hoje está no array de selecionados
                 if (formData.dias_semana.includes(diaDaSemanaAtual)) {
 
-                    // Cria o marco zero (início do turno) para o dia atual
                     let turnoAtual = new Date(dataAtual);
-                    turnoAtual.setHours(horaIni, minIni, 0, 0);
+                    turnoAtual.setUTCHours(horaIni, minIni, 0, 0);
 
-                    // Cria o marco final (fim do turno) para o dia atual
                     const limiteDiario = new Date(dataAtual);
-                    limiteDiario.setHours(horaFim, minFim, 0, 0);
+                    limiteDiario.setUTCHours(horaFim, minFim, 0, 0);
 
-                    // 4. Loop: Fatiar o horário do dia usando a duração em minutos
                     while (turnoAtual < limiteDiario) {
                         const terminoDestaConsulta = new Date(turnoAtual.getTime() + minutosPorConsulta * 60000);
 
@@ -165,13 +160,11 @@ export function AgendaCalendarioCadastro({ onSuccess, onClose, especialistas }: 
 
                         turnoAtual = terminoDestaConsulta;
                     }
-                } // <-- Fim do bloco IF do dia da semana
+                } 
 
-                // Avança para o dia seguinte (IMPORTANTE: DEVE FICAR FORA DO IF)
-                dataAtual.setDate(dataAtual.getDate() + 1);
+                dataAtual.setUTCDate(dataAtual.getUTCDate() + 1);
             }
 
-            // 5. Monta o payload exatamente como o Zod do Back-end exige
             const payloadEnvio = {
                 id_especialista: formData.especialista?.id_especialista,
                 horarios: horariosGerados,

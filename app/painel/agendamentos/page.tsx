@@ -1,267 +1,179 @@
-'use client'
+'use client';
+import { useEffect, useState } from 'react';
+import { AgendaMensal } from '@/components/painel/agenda/agenda-mensal';
+import { AgendaDiaria } from '@/components/painel/agenda/agenda-diaria';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Agenda, Especialista, Paciente } from '@/lib/utils';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { AgendaSemanal } from '@/components/painel/agenda/agenda-semanal';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-import {useState, useMemo, useEffect} from 'react'
-import { Calendar, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
+interface PacienteResponse { pacientes: Paciente[] }
+interface EspecialistaResponse { especialistas: Especialista[] }
+interface AgendasResponse { agendas: Agenda[] }
 
-import {
-  adicionarDias,
-  adicionarMeses,
-  inicioSemana,
-  type IdEspecialistaFiltro,
-} from '@/lib/agenda'
-import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { AgendaMensal } from '@/components/painel/agenda/agenda-mensal'
-import { AgendaSemanal } from '@/components/painel/agenda/agenda-semanal'
-import { AgendaCalendarioCadastro } from '@/components/painel/modal/agenda-cadastro-modal';
+export default function TelaDeAgendamentos() {
+    const [diaSelecionado, setDiaSelecionado] = useState<Date | null>(null);
+    const [pacientes, setPacientes] = useState<PacienteResponse['pacientes']>([]);
+    const [especialistas, setEspecialistas] = useState<EspecialistaResponse['especialistas']>([]);
+    const [error, setError] = useState('');
+    const [agendas, setAgendas] = useState<AgendasResponse['agendas']>([]);
+    const [loading, setLoading] = useState(false);
+    const [visualizacao, setVisualizacao] = useState<'mensal' | 'semanal'>('mensal')
+    const [dataReferencia, setDataReferencia] = useState(new Date()) // Controla o mês/semana atual
+    const [filtroEspecialista, setFiltroEspecialista] = useState<string>('todos')
 
-type Visao = 'mensal' | 'semanal'
-
-type Especialista = {
-  id_especialista: string
-  conselho: string
-  usuario: {
-    nome: string
-    sexo: string
-  }
-  especialidade: string
-}
-
-const cores = [
-  'bg-[var(--chart-1)]',
-  'bg-[var(--chart-2)]',
-  'bg-[var(--chart-3)]',
-  'bg-[var(--chart-4)]',
-]
-
-interface EspecialistasResponse {
-  especialistas: Especialista[]
-}
-
-export default function AgendamentosPage() {
-  // Data fixa de referência do "hoje" para consistência da demonstração.
-  const hoje = useMemo(() => {
-    const d = new Date()
-    d.setHours(0, 0, 0, 0)
-    return d
-  }, [])
-
-  const [visao, setVisao] = useState<Visao>('mensal');
-  const [referencia, setReferencia] = useState<Date>(hoje);
-  const [filtro, setFiltro] = useState<IdEspecialistaFiltro>('todos');
-  const [loading, setLoading] = useState(false);
-  const [especialistas, setEspecialistas] = useState<Especialista[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [agendaModalOpen, setAgendaModalOpen] = useState (false);
-
-  const fetchEspecialistas = async () => {
-         try{
+    const fetchPacientes = async () => {
+        try {
             setLoading(true)
-            const response = await fetch(`/api/especialistas?simples=true`)
+            const response = await fetch(`/api/pacientes?simples=true}`)
+            if (!response.ok) {
+                throw new Error('Erro ao buscar pacientes')
+            }
+
+            const data: PacienteResponse = await response.json()
+            if (data) {
+                // console.log('Pacientes:', data.pacientes)
+                setPacientes(data.pacientes)
+            } else {
+                setPacientes([])
+            }
+        } catch (error: any) {
+            setError(error.message)
+            console.error('Erro ao buscar pacientes:', error)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    const fetchEspecialistas = async () => {
+        try {
+            setLoading(true)
+            const response = await fetch(`/api/especialistas?simples=true}`)
             if (!response.ok) {
                 throw new Error('Erro ao buscar especialistas')
             }
-            
-            const data: EspecialistasResponse = await response.json()
-            if (data?.especialistas) {
+
+            const data: EspecialistaResponse = await response.json()
+            if (data) {
+                // console.log('Especialistas:', data.especialistas)
                 setEspecialistas(data.especialistas)
             } else {
                 setEspecialistas([])
             }
-        } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : 'Erro ao buscar especialistas'
-            setError(message)
+        } catch (error: any) {
+            setError(error.message)
             console.error('Erro ao buscar especialistas:', error)
         } finally {
             setLoading(false)
         }
     }
 
-    useEffect (() => {
+    const fetchAgenda = async (especialista?: Especialista) => {
+        try {
+            setLoading(true)
+            const response = await fetch(`/api/agendas?${especialista ? "&id_especialista=" + especialista.id_especialista : ''}`)
+            if (!response.ok) {
+                throw new Error('Erro ao buscar agendas do especialista')
+            }
+
+            const data: AgendasResponse = await response.json()
+            if (data) {
+
+                setAgendas(data.agendas)
+            } else {
+                setAgendas([])
+            }
+        } catch (error: any) {
+            setError(error.message)
+            console.error('Erro ao buscar agendas do especialista:', error)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    useEffect(() => {
+        fetchPacientes()
         fetchEspecialistas()
+        fetchAgenda()
     }, [])
 
-  function navegar(direcao: 1 | -1) {
-    setReferencia((atual) =>
-      visao === 'mensal' ? adicionarMeses(atual, direcao) : adicionarDias(atual, direcao * 7),
-    )
-  }
 
-  function selecionarDia(dia: Date) {
-    setReferencia(dia)
-    setVisao('semanal')
-  }
+    return (
+        <div className="flex h-full flex-col space-y-6 p-6">
+            {/* CABEÇALHO E CONTROLES */}
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h1 className="text-3xl font-bold tracking-tight">Gestão de Agendamentos</h1>
+                    <p className="text-muted-foreground capitalize">
+                        {format(dataReferencia, "MMMM 'de' yyyy", { locale: ptBR })}
+                    </p>
+                </div>
 
-  const retornaNomeEspecialista = (e:Especialista) => {
-    let nome = ''
-    if (e.conselho != "COREN"){
-      e.usuario.sexo == "FEMININO" ? nome+= "Dra. " : nome+= "Dr. "
-    }
+                <div className="flex items-center gap-4">
+                    {/* Seletor de Especialista poderia entrar aqui (Opcional) */}
+                    <Tabs
+                        value={visualizacao}
+                        onValueChange={(v) => setVisualizacao(v as 'mensal' | 'semanal')}
+                    >
+                        <TabsList className="grid w-[200px] grid-cols-2">
+                            <TabsTrigger value="mensal">Mensal</TabsTrigger>
+                            <TabsTrigger value="semanal">Semanal</TabsTrigger>
+                        </TabsList>
+                    </Tabs>
+                </div>
+            </div>
 
-    nome+= e.usuario.nome.split(" ")[0]+' '+e.usuario.nome.split(" ")[1]
-
-    return nome
-  }
-
-  const titulo = useMemo(() => {
-    if (visao === 'mensal') {
-      const texto = referencia.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
-      return texto.charAt(0).toUpperCase() + texto.slice(1)
-    }
-    const inicio = inicioSemana(referencia)
-    const fim = adicionarDias(inicio, 4)
-    const mesmoMes = inicio.getMonth() === fim.getMonth()
-    const inicioTexto = inicio.toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      month: mesmoMes ? undefined : 'short',
-    })
-    const fimTexto = fim.toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    })
-    return `${inicioTexto} – ${fimTexto}`
-  }, [visao, referencia])
-
-  return (
-    <div className="flex flex-col gap-4">
-      {
-        agendaModalOpen && (
-          <AgendaCalendarioCadastro
-            onClose={() => setAgendaModalOpen(false)}
-            onSuccess={() => {
-                setAgendaModalOpen(false);
-                fetchEspecialistas(); 
-            }
-          }
-          especialistas= {especialistas}
-          />
-        )
-      }
-      {/* Barra de controles */}
-      <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 lg:flex-row lg:items-end lg:justify-between">
-        {/* Navegação de período */}
-        <div className="flex items-center gap-2">
-          <Button type="button" variant="default" onClick={() =>setAgendaModalOpen(true)}>
-            <Calendar/>
-            Cadastrar horários
-          </Button>
-          <div className="flex items-center rounded-lg border border-border">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={visao === 'mensal' ? 'Mês anterior' : 'Semana anterior'}
-              onClick={() => navegar(-1)}
-            >
-              <ChevronLeft className="size-5" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={visao === 'mensal' ? 'Próximo mês' : 'Próxima semana'}
-              onClick={() => navegar(1)}
-            >
-              <ChevronRight className="size-5" />
-            </Button>
-          </div>
-          <Button type="button" variant="outline" onClick={() => setReferencia(hoje)}>
-            Hoje
-          </Button>
-          <h2 className="ml-1 text-base font-semibold text-foreground capitalize">{titulo}</h2>
-        </div>
-
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-          {/* Filtro por especialista */}
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="filtro-especialista">Especialista</Label>
-            <Select
-              value={filtro == "todos" ? "Todos os Especialistas" : filtro}
-              onValueChange={(e) => setFiltro(e ? e : '')}
-          >
-              <SelectTrigger id="filtro-especialista" className="sm:w-60">
-                  <SelectValue placeholder="Selecione o Especialista" />
-              </SelectTrigger>
-              <SelectContent className={"w-full"}>
-                  {especialistas ? especialistas.map((e) => (
-                      <SelectItem key={e.id_especialista} value={e.usuario.nome + ' - ' + e.especialidade}>
-                          {retornaNomeEspecialista(e) + ' - ' + e.especialidade}
-                      </SelectItem>
-                  )) : <span>Nenhum especialista encontrado</span>}
-              </SelectContent>
-          </Select>
-          </div>
-
-          {/* Alternância de visão */}
-          <div
-            role="group"
-            aria-label="Modo de visualização"
-            className="flex rounded-lg border border-border p-0.5"
-          >
-            {(['mensal', 'semanal'] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => setVisao(v)}
-                aria-pressed={visao === v}
-                className={cn(
-                  'rounded-md px-4 py-2 text-sm font-medium capitalize transition-colors focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none',
-                  visao === v
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
+            {/* ÁREA DO CALENDÁRIO (Renderização Condicional) */}
+            <div className="flex-1">
+                {visualizacao === 'mensal' ? (
+                    <AgendaMensal
+                        dataReferencia={dataReferencia}
+                        filtroEspecialista={filtroEspecialista}
+                        agendas={agendas}
+                        onSelecionarDia={(dia) => {
+                            // Ao clicar num dia do calendário mensal, abre o painel lateral com a AgendaDiaria
+                            setDiaSelecionado(dia)
+                        }}
+                    />
+                ) : (
+                    <AgendaSemanal
+                        dataReferencia={dataReferencia}
+                        filtroEspecialista={filtroEspecialista}
+                        agendas={agendas}
+                        onSelecionarHorario={(idAgenda) => {
+                            console.log("Abrir modal de agendar para a vaga:", idAgenda)
+                        }}
+                    />
                 )}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
+            </div>
+
+            {/* PAINEL LATERAL (Detalhes do Dia - Aberto apenas na visão mensal) */}
+            <Sheet
+                open={!!diaSelecionado}
+                onOpenChange={(open) => !open && setDiaSelecionado(null)}
+            >
+                <SheetContent side="right" className="w-full overflow-hidden sm:max-w-md md:max-w-lg lg:max-w-xl">
+                    <SheetHeader className="mb-4">
+                        <SheetTitle>Painel de Atendimentos</SheetTitle>
+                    </SheetHeader>
+
+                    {diaSelecionado && (
+                        <AgendaDiaria
+                            diaSelecionado={diaSelecionado}
+                            agendas={agendas}
+                            onAgendar={(idAgenda) => {
+                                console.log('Iniciar processo de agendamento para a vaga', idAgenda)
+                                // Aqui você pode redirecionar para a tela de criar agendamento ou abrir outro modal
+                            }}
+                            onVerDetalhes={(idAgendamento) => {
+                                console.log('Ver prontuário/detalhes do agendamento', idAgendamento)
+                            }}
+                        />
+                    )}
+                </SheetContent>
+            </Sheet>
         </div>
-      </div>
-
-      {/* Legenda */}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-2">
-          <span className="size-2.5 rounded-full bg-primary" aria-hidden="true" />
-          Horário agendado
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <span
-            className="size-2.5 rounded-full border border-dashed border-muted-foreground/60"
-            aria-hidden="true"
-          />
-          Horário vago
-        </span>
-        {filtro === 'todos' && (
-          <span className="ml-auto hidden items-center gap-3 sm:flex">
-            {especialistas.map((e, i) => (
-              <span key={e.id_especialista} className="inline-flex items-center gap-1.5">
-                <span className={cn('size-2.5 rounded-full', cores[ 4 % i])} aria-hidden="true" />
-                {e.usuario.nome.split(" ")[0].charAt(0).toUpperCase()}
-              </span>
-            ))}
-          </span>
-        )}
-      </div>
-
-      {/* Calendário */}
-      {visao === 'mensal' ? (
-        <AgendaMensal
-          referencia={referencia}
-          filtro={filtro}
-          hoje={hoje}
-          onSelecionarDia={selecionarDia}
-        />
-      ) : (
-        <AgendaSemanal referencia={referencia} filtro={filtro} hoje={hoje} />
-      )}
-
-      <p className="flex items-center gap-2 text-xs text-muted-foreground">
-        <CalendarDays className="size-4" aria-hidden="true" />
-        Na visão mensal, clique em um dia para abrir a agenda detalhada da semana.
-      </p>
-    </div>
-  )
+    )
 }

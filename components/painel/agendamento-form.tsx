@@ -12,35 +12,10 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { useEffect, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { maskCPF } from '@/lib/masks';
-import { convertDateTime } from '@/lib/utils';
+import { Agenda, convertDateTime, Especialista, Paciente } from '@/lib/utils';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../ui/alert-dialog';
+import {} from '@/lib/utils'
 
-interface Paciente {
-  id_paciente: string
-  cartao_sus: string
-  usuario: {
-    nome: string,
-    cpf: string
-  }
-}
-
-interface Especialista {
-  id_especialista: string
-  conselho: string
-  numero_registro: string
-  especialidade: string
-  usuario: {
-    nome: string
-  }
-}
-
-interface Agenda {
-  id_agenda: string
-  data_hora: Date | string
-  status: string
-  id_especialista: string
-  especialista: {}
-}
 
 const extrairDia = (dataIso: string | Date) => {
   const data = typeof dataIso === "string" ? new Date(dataIso) : dataIso;
@@ -63,7 +38,7 @@ const extrairHora = (dataIso: string | Date) => {
 
 interface PacienteResponse { pacientes: Paciente[] }
 interface EspecialistaResponse { especialistas: Especialista[] }
-interface AgendasRespose { agendas: Agenda[] }
+interface AgendasResponse { agendas: Agenda[] }
 
 export function AgendamentoForm() {
   const router = useRouter()
@@ -88,7 +63,7 @@ export function AgendamentoForm() {
   const [pacientes, setPacientes] = useState<PacienteResponse['pacientes']>([])
   const [especialistas, setEspecialistas] = useState<EspecialistaResponse['especialistas']>([])
   const [error, setError] = useState('')
-  const [agendas, setAgendas] = useState<AgendasRespose['agendas']>([])
+  const [agendas, setAgendas] = useState<AgendasResponse['agendas']>([])
   const [diaFiltro, setDiaFiltro] = useState<string>("");
   const [confirmDialogOpen, setConfirmDialogOpen] = useState (false);
 
@@ -154,13 +129,14 @@ export function AgendamentoForm() {
   const fetchAgenda = async (especialista: Especialista) => {
     try {
       setLoading(true)
-      const response = await fetch(`/api/agendas?status=DISPONIVEL&id_especialista=${especialista.id_especialista}`)
+      const response = await fetch(`/api/agendas?status=DISPONIVEL&novas=true&id_especialista=${especialista.id_especialista}`)
       if (!response.ok) {
         throw new Error('Erro ao buscar agendas do especialista')
       }
 
-      const data: AgendasRespose = await response.json()
+      const data: AgendasResponse = await response.json()
       if (data) {
+
         setAgendas(data.agendas)
       } else {
         setAgendas([])

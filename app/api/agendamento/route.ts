@@ -14,8 +14,8 @@ export async function POST(req: NextRequest) {
 
     if (!validation.success) {
       return NextResponse.json(
-          { message: "Dados inválidos", errors: validation.error.flatten().fieldErrors },
-          { status: 400 }
+        { message: "Dados inválidos", errors: validation.error.flatten().fieldErrors },
+        { status: 400 }
       );
     }
 
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
 
   } catch (error: any) {
     console.error("Erro ao criar agendamento:", error);
-    
+
     // Captura os erros que disparamos dentro da transaction
     if (error.message === "Este horário já não está mais disponível" || error.message === "Horário não encontrado") {
       return NextResponse.json({ message: error.message }, { status: 409 });
@@ -96,7 +96,7 @@ export async function GET(req: NextRequest) {
         agenda: {
           include: {
             especialista: {
-              include: { usuario: { select: { nome: true, especialidade: true } } }
+              select: { especialidade: true, usuario: { select: { nome: true } } }
             }
           }
         }
