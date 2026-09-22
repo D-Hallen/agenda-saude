@@ -33,6 +33,7 @@ export interface Agenda {
   especialista: Especialista
   agendamento?: {
     id_agendamento: string;
+    data_solicitacao: string | Date
     paciente: {
       cartao_sus: string;
       usuario: {

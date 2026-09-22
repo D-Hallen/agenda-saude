@@ -6,6 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { User, Clock, PlusCircle } from 'lucide-react';
 import { Agenda } from '@/lib/utils';
 import { maskCartaoSus } from '@/lib/masks';
+import { useState } from 'react';
+import { ModalDetalhesAgendamento } from './agendamento-modal';
 
 // Tipagem expandida: A API deve trazer os dados do paciente quando a vaga estiver RESERVADA
 
@@ -18,18 +20,14 @@ type Props = {
 };
 
 export function AgendaDiaria({ diaSelecionado, agendas, onAgendar, onVerDetalhes }: Props) {
-  // 1. Filtra as agendas estritamente para o dia selecionado (comparando YYYY-MM-DD em UTC)
+  const [agendaSelecionada, setAgendaSelecionada] = useState<Agenda | null>(null);
   const chaveDiaSelecionado = diaSelecionado.toLocaleDateString('en-CA', { timeZone: 'UTC' });
-  
+
   const agendasDoDia = agendas.filter((agenda) => {
     const chaveAgenda = new Date(agenda.data_hora).toLocaleDateString('en-CA', { timeZone: 'UTC' });
     return chaveDiaSelecionado === chaveAgenda;
   });
-
-  // 2. Ordena por horário (do mais cedo para o mais tarde)
   agendasDoDia.sort((a, b) => new Date(a.data_hora).getTime() - new Date(b.data_hora).getTime());
-
-  // 3. Cabeçalho formatado (Ex: "Segunda-feira, 16 de Setembro")
   const tituloDia = format(diaSelecionado, "EEEE, dd 'de' MMMM", { locale: ptBR });
 
   return (
@@ -49,15 +47,15 @@ export function AgendaDiaria({ diaSelecionado, agendas, onAgendar, onVerDetalhes
         ) : (
           agendasDoDia.map((agenda) => {
             // Extrai a hora exata ignorando o fuso local (UTC)
-            const horaVaga = new Date(agenda.data_hora).toLocaleTimeString('pt-BR', { 
-              timeZone: 'UTC', hour: '2-digit', minute: '2-digit' 
+            const horaVaga = new Date(agenda.data_hora).toLocaleTimeString('pt-BR', {
+              timeZone: 'UTC', hour: '2-digit', minute: '2-digit'
             });
 
             const isDisponivel = agenda.status === "DISPONIVEL";
 
             return (
-              <Card 
-                key={agenda.id_agenda} 
+              <Card
+                key={agenda.id_agenda}
                 className={`transition-colors ${isDisponivel ? 'border-dashed bg-muted/30 hover:bg-muted/50' : 'border-l-4 border-l-primary'}`}
               >
                 <CardContent className="flex items-center justify-between p-4">
@@ -80,7 +78,7 @@ export function AgendaDiaria({ diaSelecionado, agendas, onAgendar, onVerDetalhes
                           <span className="font-semibold">{agenda.agendamento?.paciente.usuario.nome}</span>
                           <span className="text-xs text-muted-foreground flex items-center gap-1">
                             <User className="h-3 w-3" />
-                            SUS: {agenda.agendamento?.paciente.cartao_sus ?maskCartaoSus(agenda.agendamento?.paciente.cartao_sus) : ''}
+                            SUS: {agenda.agendamento?.paciente.cartao_sus ? maskCartaoSus(agenda.agendamento?.paciente.cartao_sus) : ''}
                           </span>
                         </>
                       )}
@@ -90,9 +88,9 @@ export function AgendaDiaria({ diaSelecionado, agendas, onAgendar, onVerDetalhes
                   {/* Ações (Botões) */}
                   <div>
                     {isDisponivel ? (
-                      <Button 
-                        size="sm" 
-                        variant="secondary" 
+                      <Button
+                        size="sm"
+                        variant="secondary"
                         onClick={() => onAgendar(agenda.id_agenda)}
                         className="gap-2"
                       >
@@ -104,13 +102,22 @@ export function AgendaDiaria({ diaSelecionado, agendas, onAgendar, onVerDetalhes
                         <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">
                           Reservado
                         </Badge>
-                        <Button 
-                          size="sm" 
-                          variant="ghost" 
-                          onClick={() => onVerDetalhes(agenda.agendamento!.id_agendamento)}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setAgendaSelecionada(agenda)} // Passa o objeto limpo e direto
                         >
                           Detalhes
                         </Button>
+
+                        <ModalDetalhesAgendamento
+                          isOpen={!!agendaSelecionada}
+                          onClose={() => setAgendaSelecionada(null)}
+                          agendaSelecionada={agendaSelecionada}
+                          onStatusChange={(idAgenda, novoStatus) => {
+                            console.log(`Vaga ${idAgenda} atualizada para ${novoStatus}`);
+                          }}
+                        />
                       </div>
                     )}
                   </div>

@@ -4,10 +4,13 @@ import { AgendaMensal } from '@/components/painel/agenda/agenda-mensal';
 import { AgendaDiaria } from '@/components/painel/agenda/agenda-diaria';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Agenda, Especialista, Paciente } from '@/lib/utils';
-import { format } from 'date-fns';
+import { addMonths, addWeeks, endOfWeek, format, startOfWeek, subMonths, subWeeks } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { AgendaSemanal } from '@/components/painel/agenda/agenda-semanal';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface PacienteResponse { pacientes: Paciente[] }
 interface EspecialistaResponse { especialistas: Especialista[] }
@@ -23,6 +26,26 @@ export default function TelaDeAgendamentos() {
     const [visualizacao, setVisualizacao] = useState<'mensal' | 'semanal'>('mensal')
     const [dataReferencia, setDataReferencia] = useState(new Date()) // Controla o mês/semana atual
     const [filtroEspecialista, setFiltroEspecialista] = useState<string>('todos')
+
+    const irParaAnterior = () => {
+        if (visualizacao === 'mensal') {
+            setDataReferencia((prev) => subMonths(prev, 1)) // Volta 1 mês
+        } else {
+            setDataReferencia((prev) => subWeeks(prev, 1))  // Volta 1 semana
+        }
+    }
+
+    const irParaProximo = () => {
+        if (visualizacao === 'mensal') {
+            setDataReferencia((prev) => addMonths(prev, 1)) // Avança 1 mês
+        } else {
+            setDataReferencia((prev) => addWeeks(prev, 1))  // Avança 1 semana
+        }
+    }
+
+    const irParaHoje = () => {
+        setDataReferencia(new Date()) // Retorna pro dia/mês atual
+    }
 
     const fetchPacientes = async () => {
         try {
@@ -100,19 +123,70 @@ export default function TelaDeAgendamentos() {
     }, [])
 
 
+    const tituloCalendario = visualizacao === 'mensal'
+        ? format(dataReferencia, "MMMM 'de' yyyy", { locale: ptBR })
+        : `Semana de ${format(startOfWeek(dataReferencia, { weekStartsOn: 0 }), "dd/MM")} a ${format(endOfWeek(dataReferencia, { weekStartsOn: 0 }), "dd/MM")}`;
+
+
+    const retornaNomeEspecialista = (e: Especialista) => {
+        let nome = ''
+        if (e.conselho != "COREN") {
+            e.usuario.sexo == "FEMININO" ? nome += "Dra. " : nome += "Dr. "
+        }
+
+        nome += e.usuario.nome.split(" ")[0] + ' ' + e.usuario.nome.split(" ")[1]
+
+        return nome
+    }
+
     return (
         <div className="flex h-full flex-col space-y-6 p-6">
             {/* CABEÇALHO E CONTROLES */}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Gestão de Agendamentos</h1>
-                    <p className="text-muted-foreground capitalize">
-                        {format(dataReferencia, "MMMM 'de' yyyy", { locale: ptBR })}
-                    </p>
+
+                {/* Lado Esquerdo: Navegação e Título */}
+                <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-1 rounded-md border bg-background p-1 shadow-sm">
+                        <Button variant="ghost" size="icon" onClick={irParaAnterior} className="h-8 w-8">
+                            <ChevronLeft className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={irParaHoje} className="h-8 font-medium">
+                            Hoje
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={irParaProximo} className="h-8 w-8">
+                            <ChevronRight className="h-4 w-4" />
+                        </Button>
+                    </div>
+                    <h1 className="w-[250px] text-2xl font-bold tracking-tight capitalize">
+                        {tituloCalendario}
+                    </h1>
                 </div>
 
+                {/* Lado Direito: Filtros e Tabs */}
                 <div className="flex items-center gap-4">
-                    {/* Seletor de Especialista poderia entrar aqui (Opcional) */}
+                    <Select value={filtroEspecialista} onValueChange={(value) => setFiltroEspecialista(value ?? 'todos')}>
+                        <SelectTrigger id="filtro-especialista" className="sm:w-60">
+                            <SelectValue placeholder="Selecione um especialista">
+                                {filtroEspecialista === 'todos'
+                                    ? 'Todos os especialistas'
+                                    : (() => {
+                                        const especialista = especialistas.find((e) => e.id_especialista === filtroEspecialista)
+                                        return especialista
+                                            ? `${retornaNomeEspecialista(especialista)}`
+                                            : 'Selecione um especialista'
+                                    })()}
+                            </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent className={"w-full"}>
+                            <SelectItem value="todos">Todos os especialistas</SelectItem>
+                            {especialistas.map((e) => (
+                                <SelectItem key={e.id_especialista} value={e.id_especialista}>
+                                    {e.usuario.nome} — {e.especialidade}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
                     <Tabs
                         value={visualizacao}
                         onValueChange={(v) => setVisualizacao(v as 'mensal' | 'semanal')}
