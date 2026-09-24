@@ -99,6 +99,17 @@ const { pathname } = req.nextUrl
       }
     }
 
+    if (userRole === "PACIENTE" || !userRole){
+      if (pathname.startsWith('/painel/especialistas') || pathname.startsWith('/painel/administradores')){
+        return NextResponse.redirect(new URL('/painel', req.url))
+      }
+    }
+    if (userRole === "ESPECIALISTA"){
+      if (pathname.startsWith('/painel/administradores')){
+        return NextResponse.redirect(new URL('/painel', req.url))
+      }
+    }
+
     const requestHeaders = new Headers(req.headers);
     requestHeaders.set('x-user-id', userId);
     requestHeaders.set('x-user-role', userRole);

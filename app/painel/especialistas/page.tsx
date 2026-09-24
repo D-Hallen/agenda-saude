@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ClipboardPlus, Edit, Loader, PersonStanding, Plus, PlusCircle, Search, User } from "lucide-react";
 import { useEffect, useState } from "react";
-import {CadastroEspecialistaForm} from "@/components/painel/cadastro-especialista-form";
+import {CadastroEspecialistaForm} from "@/components/painel/forms/cadastro-especialista-form";
 import { EspecialistaEditModal } from "@/components/painel/modal/especialista-edit-modal";
 
 interface EspecialistaResponse {

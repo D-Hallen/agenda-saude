@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 
-import { maskCEP, maskCPF, maskPhone, maskRegistro, onlyDigits } from '@/lib/masks'
+import { maskCartaoSus, maskCEP, maskCPF, maskPhone, maskRegistro, onlyDigits } from '@/lib/masks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -11,37 +11,16 @@ import { Eye, EyeOff, Loader2, Save, X } from 'lucide-react';
 import { useState } from 'react';
 import Fi from 'zod/v4/locales/fi.cjs';
 import { buscarEndereco } from '@/lib/busca-cep';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
-import { Calendar } from '../ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '../../ui/popover';
+import { Calendar } from '../../ui/calendar';
 import { validSenha } from '@/lib/valid-senha';
 
-const especialidades = [
-  'Clínica Geral',
-  'Pediatria',
-  'Ginecologia e Obstetrícia',
-  'Cardiologia',
-  'Dermatologia',
-  'Enfermagem',
-  'Nutrição',
-  'Psicologia',
-  'Odontologia',
-  'Fisioterapia',
-]
-
-const conselho = [
-  "CRM",
-  "COREN",
-  "CRO",
-  "CRN",
-  "CRP",
-  "CREFITO"
-]
-
 const Sexo = [
-    'MASCULINO',
-    'FEMININO',
-    'OUTRO'
+  'MASCULINO',
+  'FEMININO',
+  'OUTRO'
 ]
+
 
 const camposObrigatorios = [
   { key: 'nome', label: 'Nome' },
@@ -54,12 +33,11 @@ const camposObrigatorios = [
   { key: 'numero', label: 'Número' },
   { key: 'data_nascimento', label: 'Data de nascimento' },
   { key: 'senha', label: 'Senha' },
-  { key: 'especialidade', label: 'Especialidade' },
-  { key: 'conselho', label: 'Conselho' },
-  { key: 'numero_registro', label: 'Número do registro' },
+  { key: 'cartao_sus', label: 'Cartão SUS ' },
+
 ]
 
-export function CadastroEspecialistaForm({ onSuccess, onClose }: { onSuccess: () => void; onClose: () => void }) {
+export function CadastroPacienteForm({ onSuccess, onClose }: { onSuccess: () => void; onClose: () => void }) {
   const [loading, setLoading] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [senhaError, setSenhaError] = useState(false);
@@ -78,16 +56,13 @@ export function CadastroEspecialistaForm({ onSuccess, onClose }: { onSuccess: ()
     telefone: '',
     senha: '',
 
-    especialidade: '',
-    conselho: '',
-    numero_registro: '',
+    cartao_sus: ''
   })
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setLoading(true)
     setErro(null)
-    console.log(formData)
 
     const campoVazio = camposObrigatorios.find(({ key }) => {
       const valor = String(formData[key as keyof typeof formData] ?? '').trim()
@@ -96,27 +71,29 @@ export function CadastroEspecialistaForm({ onSuccess, onClose }: { onSuccess: ()
 
     if (campoVazio) {
       setErro(`O campo "${campoVazio.label}" é obrigatório.`)
-      setLoading(false)
       return
     }
 
     if (onlyDigits(formData.cpf).length !== 11) {
       setErro('Informe um CPF válido com 11 dígitos.')
-      setLoading(false)
       return
-    } 
-    
+    }
+
+    if (onlyDigits(formData.cartao_sus).length !== 15) {
+      setErro('Informe um Cartão do SUS válido com 15 dígitos.')
+      return
+    }
+
     if (!validSenha(formData.senha)) {
       setErro('Senha inválida: A senha deve ter pelo menos 8 caracteres, incluindo letras maiúsculas, minúsculas e números.')
       setSenhaError(true)
-      setLoading(false)
       return
     } else {
       setSenhaError(false)
     }
 
-    try{
-      const response = await fetch ('/api/auth/register',{
+    try {
+      const response = await fetch('/api/auth/register', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -126,21 +103,21 @@ export function CadastroEspecialistaForm({ onSuccess, onClose }: { onSuccess: ()
 
       const data = await response.json()
       if (!response.ok || data.error) {
-        setErro(data.error || 'Ocorreu um erro ao criar especialista.' + (data.message ? ` Detalhes: ${data.message}` : ''))
+        setErro(data.error || 'Ocorreu um erro ao criar paciente.' + (data.message ? ` Detalhes: ${data.message}` : ''))
         return
       }
 
-      alert('Especialista registrado com sucesso!')
+      alert('Paciente registrado com sucesso!')
       setErro(null)
       onSuccess()
     } catch (error) {
-      setErro('Ocorreu um erro ao criar especialista. Tente novamente.' + (error instanceof Error ? ` Detalhes: ${error.message}` : ''))
+      setErro('Ocorreu um erro ao criar paciente. Tente novamente.' + (error instanceof Error ? ` Detalhes: ${error.message}` : ''))
     } finally {
       setLoading(false)
     }
     console.log('Form data:', formData)
   }
-  
+
   const handleCepBlur = async () => {
     const cep = onlyDigits(formData.cep)
     if (cep.length === 8) {
@@ -161,19 +138,19 @@ export function CadastroEspecialistaForm({ onSuccess, onClose }: { onSuccess: ()
   }
 
   const handleDataNascimentoChange = (date: Date | undefined) => {
-      if (date) {
+    if (date) {
       const formattedDate = date.toISOString().split('T')[0] // Formata para YYYY-MM-DD
       setFormData((prevData) => ({
-          ...prevData,
-          data_nascimento: formattedDate
+        ...prevData,
+        data_nascimento: formattedDate
       }))
-      }
+    }
   }
 
   const formatDate = (date: string) => {
     const [ano, mes, dia] = date.split('-')
     return `${dia}/${mes}/${ano}`
-  } 
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/20">
@@ -190,8 +167,8 @@ export function CadastroEspecialistaForm({ onSuccess, onClose }: { onSuccess: ()
       <div className="bg-background lg:w-1/2 p-6 rounded-lg shadow-lg" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
         <div className="flex flex-row justify-between mb-2">
           <div>
-            <h1 className="text-primary font-medium text-lg">Cadastrar Especialista</h1>
-            <h2 className="text-muted-foreground text-sm">Preencha as informações do especialista conforme desejado</h2>
+            <h1 className="text-primary font-medium text-lg">Cadastrar Paciente</h1>
+            <h2 className="text-muted-foreground text-sm">Preencha as informações do paciente conforme desejado</h2>
           </div>
           <Button className={"rounded-full hover:bg-primary/90"}
             size={"icon-lg"}
@@ -201,40 +178,38 @@ export function CadastroEspecialistaForm({ onSuccess, onClose }: { onSuccess: ()
         </div>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Field id="esp-nome" label="Nome completo" required className="col-span-2">
-              {(p) => 
-              <Input
-                    {...p}
-                    placeholder="Insira seu nome completo"
-                    value={formData.nome}
-                    onChange={(e) => setFormData((prevData) => ({ ...prevData, nome: e.target.value }))}
+            <Field id="esp-nome" label="Nome completo" required>
+              {(p) =>
+                <Input
+                  {...p}
+                  placeholder="Insira seu nome completo"
+                  value={formData.nome}
+                  onChange={(e) => setFormData((prevData) => ({ ...prevData, nome: e.target.value }))}
                 />}
             </Field>
             <Field id="data_nascimento" label="Data de Nascimento" required>
-                                {(fieldProps) => (
-                                    <Popover>
-                                        <PopoverTrigger
-                                            render={
-                                            <Button
-                                                variant="outline"
-                                                data-empty={!formData.data_nascimento}
-                                                className="justify-start text-left font-normal text-md h-11 data-[empty=true]:text-muted-foreground"
-                                            />
-                                            }
-                                        >
-                                            {formData.data_nascimento ? formatDate(formData.data_nascimento) : <span>Escolha uma data</span>}
-                                        </PopoverTrigger>
-                                        <PopoverContent className="w-auto p-0">
-                                            <Calendar 
-                                                mode="single" 
-                                                onSelect={handleDataNascimentoChange}
-                                                captionLayout="dropdown" />
-                                        </PopoverContent>
-                                    </Popover>
-                                )}
-                            </Field>
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              {(fieldProps) => (
+                <Popover>
+                  <PopoverTrigger
+                    render={
+                      <Button
+                        variant="outline"
+                        data-empty={!formData.data_nascimento}
+                        className="justify-start text-left font-normal text-md h-11 data-[empty=true]:text-muted-foreground"
+                      />
+                    }
+                  >
+                    {formData.data_nascimento ? formatDate(formData.data_nascimento) : <span>Escolha uma data</span>}
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0">
+                    <Calendar
+                      mode="single"
+                      onSelect={handleDataNascimentoChange}
+                      captionLayout="dropdown" />
+                  </PopoverContent>
+                </Popover>
+              )}
+            </Field>
             <Field id="esp-cpf" label="CPF" required>
               {(p) => (
                 <Input
@@ -246,6 +221,8 @@ export function CadastroEspecialistaForm({ onSuccess, onClose }: { onSuccess: ()
                 />
               )}
             </Field>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Field id="esp-telefone" label="Telefone" required>
               {(p) => (
                 <Input
@@ -260,48 +237,20 @@ export function CadastroEspecialistaForm({ onSuccess, onClose }: { onSuccess: ()
 
             <Field id="sexo" label="Sexo" required>
               {(fieldProps) => (
-              <Select
-                  value={formData.sexo}
-                  onValueChange={(value) =>
-                  setFormData((prevData) => ({
-                      ...prevData,
-                      sexo: value ? value : '',
-                  }))
-                  }
-              >
-                  <SelectTrigger id="sexo" className="w-full">
-                  <SelectValue placeholder="Selecione o sexo" />
-                  </SelectTrigger>
-                  <SelectContent>
-                  {Sexo.map((e) => (
-                      <SelectItem key={e} value={e}>
-                      {e}
-                      </SelectItem>
-                  ))}
-                  </SelectContent>
-              </Select>
-              )
-          }
-          </Field>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Field id="esp-especialidade" label="Especialidade" required>
-              {(fieldProps) => (
                 <Select
-                  value={formData.especialidade}
+                  value={formData.sexo}
                   onValueChange={(value) =>
                     setFormData((prevData) => ({
                       ...prevData,
-                      especialidade: value ? value : '',
+                      sexo: value ? value : '',
                     }))
                   }
                 >
-                  <SelectTrigger id="especialidade" className="w-full">
-                    <SelectValue placeholder="Selecione a especialidade" />
+                  <SelectTrigger id="sexo" className="w-full">
+                    <SelectValue placeholder="Selecione o sexo" />
                   </SelectTrigger>
                   <SelectContent>
-                    {especialidades.map((e) => (
+                    {Sexo.map((e) => (
                       <SelectItem key={e} value={e}>
                         {e}
                       </SelectItem>
@@ -311,38 +260,18 @@ export function CadastroEspecialistaForm({ onSuccess, onClose }: { onSuccess: ()
               )
               }
             </Field>
-
-            <Field id="esp-conselho" label="Conselho" required>
-              {(p) => (
-                <Select
-                  value={formData.conselho}
-                  onValueChange={(value) =>
-                    setFormData((prevData) => ({
-                      ...prevData,
-                      conselho: value ? value : '',
-                    }))
-                  }>
-                  <SelectTrigger id="sexo" className="w-full">
-                    <SelectValue placeholder="Selecione o conselho" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {conselho.map((e) => (
-                      <SelectItem key={e} value={e}>
-                        {e}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </Field>
-            <Field id="esp-registro" label="Número do registro" required hint="Inclua a UF, ex.: 123456-SP.">
-              {(p) => (
+            <Field id="cartao_sus" label="Cartão Nacional de Saúde (CNS)" hint="Digite apenas os números do seu cartão SUS.">
+              {(fieldProps) => (
                 <Input
-                  {...p}
-                  placeholder="000000-UF"
-                  value={formData.numero_registro}
-                  onChange={(e) => setFormData((prevData) => ({ ...prevData, numero_registro: maskRegistro(e.target.value) }))}
-                />)}
+                  {...fieldProps}
+                  inputMode="numeric"
+                  placeholder="000 0000 0000 0000"
+                  name="cartao_sus"
+                  value={formData.cartao_sus}
+                  onChange={(e) => setFormData((prevData) => ({ ...prevData, cartao_sus: maskCartaoSus(e.target.value) }))}
+                />
+              )}
+
             </Field>
           </div>
 
@@ -374,7 +303,7 @@ export function CadastroEspecialistaForm({ onSuccess, onClose }: { onSuccess: ()
                 />
               )}
             </Field>
-            <Field id="bairro" label="Bairro"required>
+            <Field id="bairro" label="Bairro" required>
               {(fieldProps) => (
                 <Input
                   {...fieldProps}
@@ -400,7 +329,7 @@ export function CadastroEspecialistaForm({ onSuccess, onClose }: { onSuccess: ()
                 />
               )}
             </Field>
-            <Field id="numero" label="Número" className="sm:col-span-1"required>
+            <Field id="numero" label="Número" className="sm:col-span-1" required>
               {(fieldProps) => (
                 <Input
                   {...fieldProps}
@@ -450,7 +379,7 @@ export function CadastroEspecialistaForm({ onSuccess, onClose }: { onSuccess: ()
 
           <Button type="submit" size="lg" className="h-18 lg:h-11 w-full text-base">
             <Save className="h-4 w-4" />
-            Cadastrar Especialista
+            Cadastrar Paciente
           </Button>
         </form>
       </div>

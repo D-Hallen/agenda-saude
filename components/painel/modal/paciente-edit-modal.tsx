@@ -60,6 +60,7 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
             return
         }
         try {
+            console.log(pacienteId)
             setLoading(true)
             const response = await fetch(`/api/pacientes/${pacienteId}`, {
                 method: 'DELETE',
@@ -206,7 +207,7 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/20">
-            <div className="bg-background p-6 rounded-lg shadow-lg" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+            <div className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto bg-background p-6 rounded-lg shadow-lg" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
                 <div className="flex flex-row justify-between mb-2">
                     <div>
                         <h1 className="text-primary font-medium text-lg">Editar usuário</h1>

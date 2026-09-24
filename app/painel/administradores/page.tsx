@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Building, Edit, Loader, PersonStanding, Plus, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AdministradorEditModal } from "@/components/painel/modal/administrador-edit-modal";
-import { CadastroAdministradorForm } from "@/components/painel/cadastro-administrador-form";
+import { CadastroAdministradorForm } from "@/components/painel/forms/cadastro-administrador-form";
 
 interface AdministradorResponse {
     administradores: []

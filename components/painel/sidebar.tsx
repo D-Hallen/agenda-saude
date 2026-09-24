@@ -14,9 +14,10 @@ import {
 import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
-import {useAuth} from '../../contexts/AuthContext'
+import { useAuth } from '../../contexts/AuthContext'
 import { usePathname } from 'next/navigation';
-import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { PacienteEditModal } from './modal/paciente-edit-modal';
 
 
 const navItems = [
@@ -35,13 +36,36 @@ export function Sidebar({
   open: boolean
   onNavigate?: () => void
 }) {
-  const {logout, user} = useAuth()
-
+  const { logout, user } = useAuth()
+  const [modalOpen, setModalOpen] = React.useState(false)
   const pathname = usePathname()
-  
+
+  const getNavItems = () => {
+    if (!user) return []
+
+    if (user.tipo_usuario === "ADMINISTRADOR") {
+      return navItems
+    }
+
+    const maxLevel = user.tipo_usuario === "ESPECIALISTA" ? 2 : 1
+    return navItems.filter((item) => item.level <= maxLevel)
+  }
+
+  const visibleNavItems = getNavItems()
+
   return (
     <>
-      {/* Sobreposição em telas pequenas */}
+      {
+        modalOpen && user?.tipo_usuario === "PACIENTE" && (
+          <PacienteEditModal
+            pacienteId={user.roleId}
+            onClose={() => {
+              setModalOpen(false)
+            }}
+          />
+        )
+      }
+
       {open && (
         <button
           type="button"
@@ -69,7 +93,7 @@ export function Sidebar({
 
         <nav aria-label="Navegação do painel" className="flex-1 px-3 py-2">
           <ul className="flex flex-col gap-1">
-            {navItems.map((item) => (
+            {visibleNavItems.map((item) => (
               <li key={item.label}>
                 <Link
                   href={item.href}
@@ -91,27 +115,16 @@ export function Sidebar({
         </nav>
 
         <div className="border-t border-sidebar-border p-3">
-          <DropdownMenu>
-            <DropdownMenuTrigger render={
-              <button className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground focus-visible:ring-3 focus-visible:ring-sidebar-ring focus-visible:outline-none w-full">
-                <span className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-                  {user?.nome.split(" ")[0].charAt(0).toUpperCase()}
-                </span>
-                <span className="flex flex-col items-start">
-                  <span className="text-sm font-medium text-sidebar-foreground">{user?.nome.split(" ")[0]}</span>
-                  <span className="text-xs text-sidebar-foreground/80">{user?.tipo_usuario}</span>
-                </span>
-              </button>
-            }/>
-            <DropdownMenuContent >
-              <DropdownMenuItem>
-                <Link href="/perfil">Meu Perfil</Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Link href="/configuracoes">Configurações</Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <button className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground focus-visible:ring-3 focus-visible:ring-sidebar-ring focus-visible:outline-none w-full"
+            onClick={() => setModalOpen(true)}>
+            <span className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+              {user?.nome.split(" ")[0].charAt(0).toUpperCase()}
+            </span>
+            <span className="flex flex-col items-start">
+              <span className="text-sm font-medium text-sidebar-foreground">{user?.nome.split(" ")[0]}</span>
+              <span className="text-xs text-sidebar-foreground/80">{user?.tipo_usuario}</span>
+            </span>
+          </button>
           <Link
             href="/login"
             onClick={logout}

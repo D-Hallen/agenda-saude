@@ -10,10 +10,10 @@ import { Field } from '@/components/ui/field';
 import { useAuth } from "@/contexts/AuthContext";
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { useEffect, useState } from "react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select';
 import { maskCPF } from '@/lib/masks';
 import { Agenda, convertDateTime, Especialista, Paciente } from '@/lib/utils';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../ui/alert-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../../ui/alert-dialog';
 import {} from '@/lib/utils'
 
 
@@ -242,6 +242,7 @@ export function AgendamentoForm() {
 
       alert('Agendamento realizado com sucesso!')
       setErro(null)
+      router.push('/painel')
     }catch (error: any) {
       setErro('Ocorreu um erro ao criar o agendamento. Tente novamente.' + (error instanceof Error ? ` Detalhes: ${error.message}` : ''))
     } finally {
@@ -324,11 +325,15 @@ export function AgendamentoForm() {
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {diasUnicos.map((dia) => (
+              {diasUnicos.length > 0 ?(diasUnicos.map((dia) => (
                 <SelectItem key={dia} value={dia}>
                   {dia}
                 </SelectItem>
-              ))}
+              ))) : (
+                <div className="p-2 text-sm text-muted-foreground text-center">
+                  Nenhum dia disponível com esse especialista.
+                </div>
+              )}
             </SelectContent>
           </Select>
         )}
@@ -356,8 +361,6 @@ export function AgendamentoForm() {
                   </SelectItem>
                 ))
               ) : (
-                // Exibe uma mensagem bonitinha caso o dia escolhido não tenha vagas 
-                // (embora a lógica do diasUnicos já evite isso)
                 <div className="p-2 text-sm text-muted-foreground text-center">
                   Nenhum horário disponível.
                 </div>

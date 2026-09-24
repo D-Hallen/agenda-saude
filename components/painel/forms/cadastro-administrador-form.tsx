@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 
-import { maskCartaoSus, maskCEP, maskCPF, maskPhone, maskRegistro, onlyDigits } from '@/lib/masks'
+import { maskCEP, maskCPF, maskPhone, maskRegistro, onlyDigits } from '@/lib/masks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -11,9 +11,31 @@ import { Eye, EyeOff, Loader2, Save, X } from 'lucide-react';
 import { useState } from 'react';
 import Fi from 'zod/v4/locales/fi.cjs';
 import { buscarEndereco } from '@/lib/busca-cep';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
-import { Calendar } from '../ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '../../ui/popover';
+import { Calendar } from '../../ui/calendar';
 import { validSenha } from '@/lib/valid-senha';
+
+const especialidades = [
+  'Clínica Geral',
+  'Pediatria',
+  'Ginecologia e Obstetrícia',
+  'Cardiologia',
+  'Dermatologia',
+  'Enfermagem',
+  'Nutrição',
+  'Psicologia',
+  'Odontologia',
+  'Fisioterapia',
+]
+
+const conselho = [
+  "CRM",
+  "COREN",
+  "CRO",
+  "CRN",
+  "CRP",
+  "CREFITO"
+]
 
 const Sexo = [
   'MASCULINO',
@@ -21,6 +43,12 @@ const Sexo = [
   'OUTRO'
 ]
 
+const Cargo = [
+  "COORDENADOR",
+  "RECEPCAO",
+  "GESTOR",
+  "TI"
+]
 
 const camposObrigatorios = [
   { key: 'nome', label: 'Nome' },
@@ -33,11 +61,11 @@ const camposObrigatorios = [
   { key: 'numero', label: 'Número' },
   { key: 'data_nascimento', label: 'Data de nascimento' },
   { key: 'senha', label: 'Senha' },
-  { key: 'cartao_sus', label: 'Cartão SUS ' },
+  { key: 'cargo', label: 'Cargo Administrativo' },
 
 ]
 
-export function CadastroPacienteForm({ onSuccess, onClose }: { onSuccess: () => void; onClose: () => void }) {
+export function CadastroAdministradorForm({ onSuccess, onClose }: { onSuccess: () => void; onClose: () => void }) {
   const [loading, setLoading] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [senhaError, setSenhaError] = useState(false);
@@ -56,10 +84,10 @@ export function CadastroPacienteForm({ onSuccess, onClose }: { onSuccess: () => 
     telefone: '',
     senha: '',
 
-    cartao_sus: ''
+    cargo: ''
   })
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     setLoading(true)
     setErro(null)
@@ -76,11 +104,6 @@ export function CadastroPacienteForm({ onSuccess, onClose }: { onSuccess: () => 
 
     if (onlyDigits(formData.cpf).length !== 11) {
       setErro('Informe um CPF válido com 11 dígitos.')
-      return
-    }
-
-    if (onlyDigits(formData.cartao_sus).length !== 15) {
-      setErro('Informe um Cartão do SUS válido com 15 dígitos.')
       return
     }
 
@@ -103,15 +126,15 @@ export function CadastroPacienteForm({ onSuccess, onClose }: { onSuccess: () => 
 
       const data = await response.json()
       if (!response.ok || data.error) {
-        setErro(data.error || 'Ocorreu um erro ao criar paciente.' + (data.message ? ` Detalhes: ${data.message}` : ''))
+        setErro(data.error || 'Ocorreu um erro ao criar administrador.' + (data.message ? ` Detalhes: ${data.message}` : ''))
         return
       }
 
-      alert('Paciente registrado com sucesso!')
+      alert('Administrador registrado com sucesso!')
       setErro(null)
       onSuccess()
     } catch (error) {
-      setErro('Ocorreu um erro ao criar paciente. Tente novamente.' + (error instanceof Error ? ` Detalhes: ${error.message}` : ''))
+      setErro('Ocorreu um erro ao criar administrador. Tente novamente.' + (error instanceof Error ? ` Detalhes: ${error.message}` : ''))
     } finally {
       setLoading(false)
     }
@@ -167,8 +190,8 @@ export function CadastroPacienteForm({ onSuccess, onClose }: { onSuccess: () => 
       <div className="bg-background lg:w-1/2 p-6 rounded-lg shadow-lg" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
         <div className="flex flex-row justify-between mb-2">
           <div>
-            <h1 className="text-primary font-medium text-lg">Cadastrar Paciente</h1>
-            <h2 className="text-muted-foreground text-sm">Preencha as informações do paciente conforme desejado</h2>
+            <h1 className="text-primary font-medium text-lg">Cadastrar Administrador</h1>
+            <h2 className="text-muted-foreground text-sm">Preencha as informações do administrador conforme desejado</h2>
           </div>
           <Button className={"rounded-full hover:bg-primary/90"}
             size={"icon-lg"}
@@ -260,18 +283,30 @@ export function CadastroPacienteForm({ onSuccess, onClose }: { onSuccess: () => 
               )
               }
             </Field>
-            <Field id="cartao_sus" label="Cartão Nacional de Saúde (CNS)" hint="Digite apenas os números do seu cartão SUS.">
+            <Field id="cargo" label="Cargo Administrativo" required>
               {(fieldProps) => (
-                <Input
-                  {...fieldProps}
-                  inputMode="numeric"
-                  placeholder="000 0000 0000 0000"
-                  name="cartao_sus"
-                  value={formData.cartao_sus}
-                  onChange={(e) => setFormData((prevData) => ({ ...prevData, cartao_sus: maskCartaoSus(e.target.value) }))}
-                />
-              )}
-
+                <Select
+                  value={formData.cargo}
+                  onValueChange={(value) =>
+                    setFormData((prevData) => ({
+                      ...prevData,
+                      cargo: value ? value : '',
+                    }))
+                  }
+                >
+                  <SelectTrigger id="cargo" className="w-full">
+                    <SelectValue placeholder="Selecione o cargo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Cargo.map((e) => (
+                      <SelectItem key={e} value={e}>
+                        {e}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )
+              }
             </Field>
           </div>
 
@@ -379,7 +414,7 @@ export function CadastroPacienteForm({ onSuccess, onClose }: { onSuccess: () => 
 
           <Button type="submit" size="lg" className="h-18 lg:h-11 w-full text-base">
             <Save className="h-4 w-4" />
-            Cadastrar Paciente
+            Cadastrar Administrador
           </Button>
         </form>
       </div>

@@ -8,6 +8,7 @@ interface User {
     cpf: string;
     sexo: 'MASCULINO' | 'FEMININO' | 'OUTRO';
     tipo_usuario: 'PACIENTE' | 'ESPECIALISTA' | 'ADMINISTRADOR';
+    roleId : string;
 }
 
 interface AuthContextData{

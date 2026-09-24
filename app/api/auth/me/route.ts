@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { jwtVerify } from "jose";
 import { getSecret } from "@/lib/auth-util";
+import { retornaIdRole } from "@/services/usuario";
 
 export async function GET(req: NextRequest) {
   try {
@@ -49,11 +50,14 @@ export async function GET(req: NextRequest) {
     if (user.especialista) tipo_usuario = "ESPECIALISTA";
     else if (user.administrador) tipo_usuario = "ADMINISTRADOR";
 
+    const idEspecifico = await retornaIdRole(user.id_usuario);
+
     // Retorna os dados limpos
     return NextResponse.json({
       user: {
         ...userCleanData,
         tipo_usuario,
+        roleId: idEspecifico
       },
     });
 

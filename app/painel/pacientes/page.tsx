@@ -6,7 +6,7 @@ import { Edit, Loader, PersonStanding, Plus, PlusCircle, Search, User } from "lu
 import { useEffect, useState } from "react";
 import { PacienteEditModal } from "@/components/painel/modal/paciente-edit-modal";
 import { Metadata } from "next";
-import { CadastroPacienteForm } from "@/components/painel/cadastro-paciente-form";
+import { CadastroPacienteForm } from "@/components/painel/forms/cadastro-paciente-form";
 
 interface PacienteResponse {
     pacientes: []

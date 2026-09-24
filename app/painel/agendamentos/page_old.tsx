@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AgendaMensal } from '@/components/painel/agenda/agenda-mensal'
 import { AgendaSemanal } from '@/components/painel/agenda/agenda-semanal'
-import { AgendaCalendarioCadastro } from '@/components/painel/modal/agenda-cadastro-modal';
+import { AgendaCalendarioCadastro } from '@/components/painel/forms/cadastro-agenda-modal';
 import { AgendamentoEditor } from '@/components/painel/agenda/agendamento-editor';
 
 type Visao = 'mensal' | 'semanal'

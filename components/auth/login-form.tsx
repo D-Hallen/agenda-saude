@@ -3,8 +3,8 @@
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { Eye, EyeOff, Loader2, LogIn } from 'lucide-react'
-import {useAuth} from '../../contexts/AuthContext'
- 
+import { useAuth } from '../../contexts/AuthContext'
+
 import { maskCPF, onlyDigits } from '@/lib/masks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,9 +17,10 @@ export function LoginForm() {
   const [senha, setSenha] = React.useState('')
   const [showSenha, setShowSenha] = React.useState(false)
   const [erro, setErro] = React.useState<string | null>(null)
+  const [cooldown, setCooldown] = React.useState(0)
 
-// 1. Transformar a função em async
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+
+  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     setErro(null)
     setLoading(true)
@@ -32,30 +33,37 @@ export function LoginForm() {
       setErro('Informe sua senha para continuar.')
       return
     }
-
-
     try {
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        
-        body: JSON.stringify({ cpf: onlyDigits(cpf), password: senha }), 
+
+        body: JSON.stringify({ cpf: onlyDigits(cpf), password: senha }),
       })
 
       const data = await response.json()
 
+      if (response.status === 429) {
+        const retryAfterHeader = response.headers.get('Retry-After')
+        const tempoEspera = retryAfterHeader ? parseInt(retryAfterHeader, 10) : 30
+
+        setCooldown(tempoEspera * 60)
+        setErro(`Bloqueado por excesso de tentativas. Aguarde ${tempoEspera} minutos.`)
+        return
+      }
+
       if (!response.ok) {
         setErro(data.message || 'Ocorreu um erro ao tentar fazer login.')
-        return 
-      } 
-      
+        return
+      }
+
       // Se você implementou a Context API, chame a função de atualizar os dados aqui (opcional)
       login(data.user)
       console.log("Logado!")
       router.push('/painel')
-      
+
     } catch (error) {
       setErro('Ocorreu um erro de conexão. Tente novamente em alguns segundos.')
     } finally {
@@ -70,6 +78,17 @@ export function LoginForm() {
   }
 
   const [loading, setLoading] = React.useState(false)
+  const botaoDesativado = loading || cooldown > 0
+
+  React.useEffect(() => {
+    if (cooldown <= 0) return
+
+    const interval = setInterval(() => {
+      setCooldown((prev) => prev - 1)
+    }, 1000)
+
+    return () => clearInterval(interval)
+  }, [cooldown])
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
@@ -126,9 +145,13 @@ export function LoginForm() {
         </a>
       </div> */}
 
-      <Button  type="submit" size="lg" className="h-11 w-full text-base">
+      <Button type="submit" size="lg" disabled={botaoDesativado} className="h-11 w-full text-base">
         <LogIn className="size-5" />
-        Entrar
+        {cooldown > 0
+          ? `Aguarde (${cooldown}s)`
+          : loading
+            ? 'Autenticando...'
+            : 'Entrar'}
       </Button>
       <div>
         <p className="text-sm text-muted-foreground py-1 text-center">

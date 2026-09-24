@@ -1,6 +1,6 @@
 'use client'
 
-import { AgendamentoForm } from "@/components/painel/agendamento-form";
+import { AgendamentoForm } from "@/components/painel/forms/agendamento-form";
 
 
 export default function AgendarPage() {
