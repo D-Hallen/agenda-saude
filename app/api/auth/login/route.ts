@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json(
                 { message: `Conta bloqueada por excesso de tentativas. Tente novamente em ${minutosRestantes} minuto(s).` },
                 {
-                    status: 429, 
+                    status: 429,
                     headers: {
                         'Retry-After': String(minutosRestantes) // O front-end consegue ler este valor!
                     }
@@ -93,7 +93,14 @@ export async function POST(req: NextRequest) {
 
         const token = await genToken({ id: user.id_usuario }, tipo_usuario);
 
-        // return NextResponse.json({token, user:{id: user.id, cpf: user.cpf}})
+        let roleId = null;
+        if (tipo_usuario === 'PACIENTE' && user.paciente) {
+            roleId = user.paciente.id_paciente;
+        } else if (tipo_usuario === 'ESPECIALISTA' && user.especialista) {
+            roleId = user.especialista.id_especialista;
+        } else if (tipo_usuario === 'ADMINISTRADOR' && user.administrador) {
+            roleId = user.administrador.id_administrador;
+        }
         const response = NextResponse.json({
             message: "Login realizado com sucesso",
             user: {
@@ -101,7 +108,7 @@ export async function POST(req: NextRequest) {
                 cpf: user.cpf,
                 nome: user.nome,
                 tipo_usuario,
-
+                roleId
             },
         });
 

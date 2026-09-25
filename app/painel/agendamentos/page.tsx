@@ -9,8 +9,9 @@ import { ptBR } from 'date-fns/locale';
 import { AgendaSemanal } from '@/components/painel/agenda/agenda-semanal';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { AgendaCalendarioCadastro } from '@/components/painel/forms/cadastro-agenda-modal';
 
 interface PacienteResponse { pacientes: Paciente[] }
 interface EspecialistaResponse { especialistas: Especialista[] }
@@ -26,6 +27,7 @@ export default function TelaDeAgendamentos() {
     const [visualizacao, setVisualizacao] = useState<'mensal' | 'semanal'>('mensal')
     const [dataReferencia, setDataReferencia] = useState(new Date()) // Controla o mês/semana atual
     const [filtroEspecialista, setFiltroEspecialista] = useState<string>('todos')
+    const [agendaModalOpen, setAgendaModalOpen] = useState(false)
 
     const irParaAnterior = () => {
         if (visualizacao === 'mensal') {
@@ -141,6 +143,19 @@ export default function TelaDeAgendamentos() {
 
     return (
         <div className="flex h-full flex-col space-y-6 p-6">
+            {
+                agendaModalOpen && (
+                    <AgendaCalendarioCadastro
+                        onClose={() => setAgendaModalOpen(false)}
+                        onSuccess={() => {
+                            setAgendaModalOpen(false);
+                            fetchEspecialistas();
+                        }
+                        }
+                        especialistas={especialistas}
+                    />
+                )
+            }
             {/* CABEÇALHO E CONTROLES */}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
@@ -164,6 +179,11 @@ export default function TelaDeAgendamentos() {
 
                 {/* Lado Direito: Filtros e Tabs */}
                 <div className="flex items-center gap-4">
+                    < Button type="button" variant="default" onClick={() => setAgendaModalOpen(true)
+                    }>
+                        <Calendar />
+                        Cadastrar horários
+                    </Button >
                     <Select value={filtroEspecialista} onValueChange={(value) => setFiltroEspecialista(value ?? 'todos')}>
                         <SelectTrigger id="filtro-especialista" className="sm:w-60">
                             <SelectValue placeholder="Selecione um especialista">
@@ -239,7 +259,6 @@ export default function TelaDeAgendamentos() {
                             agendas={agendas}
                             onAgendar={(idAgenda) => {
                                 console.log('Iniciar processo de agendamento para a vaga', idAgenda)
-                                // Aqui você pode redirecionar para a tela de criar agendamento ou abrir outro modal
                             }}
                             onVerDetalhes={(idAgendamento) => {
                                 console.log('Ver prontuário/detalhes do agendamento', idAgendamento)

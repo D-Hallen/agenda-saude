@@ -25,10 +25,14 @@ export async function GET(req: NextRequest) {
     // 3. Buscar o usuário e seus relacionamentos atrelados (Polimorfismo)
     const user = await prisma.usuario.findUnique({
       where: { id_usuario: userId },
-      include: {
-        paciente: true,
-        especialista: true,
-        administrador: true,
+      select: {
+        nome: true,
+        id_usuario: true,
+        sexo: true,
+
+        paciente: { select: { id_paciente: true, cartao_sus: true } },
+        especialista: { select: { id_especialista: true, especialidade: true } },
+        administrador: { select: { id_administrador: true } }
       },
     });
 
@@ -39,25 +43,31 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    let tipo_usuario = "PACIENTE";
+    let roleId = user.paciente?.id_paciente || null;
+
+    if (user.especialista) {
+      tipo_usuario = "ESPECIALISTA";
+      roleId = user.especialista.id_especialista;
+    }
+    else if (user.administrador) {
+      tipo_usuario = "ADMINISTRADOR";
+      roleId = user.administrador.id_administrador
+    }
+
     const { 
-      senha, 
-      tentativas_falhas, 
-      bloqueado_ate,    
+      paciente,
+      especialista,
+      administrador, 
       ...userCleanData 
     } = user;
-
-    let tipo_usuario = "PACIENTE";
-    if (user.especialista) tipo_usuario = "ESPECIALISTA";
-    else if (user.administrador) tipo_usuario = "ADMINISTRADOR";
-
-    const idEspecifico = await retornaIdRole(user.id_usuario);
 
     // Retorna os dados limpos
     return NextResponse.json({
       user: {
         ...userCleanData,
         tipo_usuario,
-        roleId: idEspecifico
+        roleId
       },
     });
 

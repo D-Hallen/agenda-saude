@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { User, Clock, PlusCircle } from 'lucide-react';
-import { Agenda } from '@/lib/utils';
+import { Agenda, Agendamento } from '@/lib/utils';
 import { maskCartaoSus } from '@/lib/masks';
 import { useState } from 'react';
 import { ModalDetalhesAgendamento } from './agendamento-modal';
@@ -87,7 +87,7 @@ export function AgendaDiaria({ diaSelecionado, agendas, onAgendar, onVerDetalhes
 
                   {/* Ações (Botões) */}
                   <div>
-                    {isDisponivel ? (
+                    { !agenda.agendamento ? (
                       <Button
                         size="sm"
                         variant="secondary"
@@ -105,11 +105,10 @@ export function AgendaDiaria({ diaSelecionado, agendas, onAgendar, onVerDetalhes
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => setAgendaSelecionada(agenda)} // Passa o objeto limpo e direto
+                          onClick={() => setAgendaSelecionada(agenda)}
                         >
                           Detalhes
                         </Button>
-
                         <ModalDetalhesAgendamento
                           isOpen={!!agendaSelecionada}
                           onClose={() => setAgendaSelecionada(null)}

@@ -7,13 +7,14 @@ import { useEffect, useState } from "react";
 import { PacienteEditModal } from "@/components/painel/modal/paciente-edit-modal";
 import { Metadata } from "next";
 import { CadastroPacienteForm } from "@/components/painel/forms/cadastro-paciente-form";
+import { Paciente } from "@/lib/utils";
 
 interface PacienteResponse {
     pacientes: []
 }
 
 export default function PacientesPage() {
-    const [pacientes, setPacientes] = useState([]);
+    const [pacientes, setPacientes] = useState<Paciente[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<String | null>(null);
     const [page, setPage] = useState(1);
@@ -109,7 +110,7 @@ export default function PacientesPage() {
                     <h3 className="text-lg font-medium text-foreground mb-2">Nenhum paciente encontrado</h3>
                 </div>
                 ) : (
-                    pacientes.map ((paciente: any) => (
+                    pacientes.toSorted((a, b) => a.usuario.nome.localeCompare(b.usuario.nome)).map ((paciente: any) => (
                         <div  
                             key={paciente.id_paciente}
                             className="group p-4 rounded-xl bg-card border border-border hover:border-border/80 hover:shadow-md transition-all duration-200"

@@ -137,6 +137,7 @@ export function RegisterForm() {
       setErro('As senhas não coincidem.')
       setConfirmaSenhaError(true)
       setSenhaError(true)
+      setLoading(false)
       return
     } else {
       setConfirmaSenhaError(false)

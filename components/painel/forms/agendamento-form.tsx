@@ -5,16 +5,12 @@ import { useRouter } from 'next/navigation';
 import { Loader2, LogIn } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/field';
-import { useAuth } from "@/contexts/AuthContext";
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { useEffect, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select';
 import { maskCPF } from '@/lib/masks';
 import { Agenda, convertDateTime, Especialista, Paciente } from '@/lib/utils';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../../ui/alert-dialog';
-import {} from '@/lib/utils'
 
 
 const extrairDia = (dataIso: string | Date) => {

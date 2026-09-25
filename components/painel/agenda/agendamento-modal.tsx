@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -13,31 +13,72 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { User, Stethoscope, Clock, CheckCircle, Save } from 'lucide-react'
-import { Agenda } from '@/lib/utils';
+import { Agenda, Agendamento } from '@/lib/utils';
 import { maskCartaoSus } from '@/lib/masks';
+import { salvarProntuario } from '@/actions/prontuario';
+import { carregarDetalhesAgendamento } from '@/actions/agendamento';
 
 
 type Props = {
   isOpen: boolean
   onClose: () => void
   agendaSelecionada: Agenda | null
-  onStatusChange: (idAgenda: string, novoStatus: string) => void 
+  onStatusChange: (idAgenda: string, novoStatus: string) => void
 }
 
 
 export function ModalDetalhesAgendamento({ isOpen, onClose, agendaSelecionada, onStatusChange }: Props) {
-  const [prontuario, setProntuario] = useState({
-    analise: '',
-    resultados: '',
-    id_agendamento: agendaSelecionada?.agendamento?.id_agendamento
-  })
+  const [analise, setAnalise] = useState('')
+  const [resultados, setResultados] = useState('')
   const [loading, setLoading] = useState(false)
+  const [agendamentoSelecionado, setAgendamentoSelecionado] = useState<Agendamento | null>(null)
 
-  // Trava de segurança: Se não tiver agenda selecionada ou se for um horário vago (sem agendamento), não renderiza
-  if (!agendaSelecionada || !agendaSelecionada.agendamento) return null
+  useEffect(() => {
+    async function buscarDadosNoServidor() {
+      if (!isOpen || !agendaSelecionada?.agendamento?.id_agendamento) return;
 
-  // Formatação de data amigável ignorando o fuso horário local
-  const dataFormatada = new Date(agendaSelecionada.data_hora).toLocaleString('pt-BR', {
+      setLoading(true)
+      try {
+        // Pede os dados para a Server Action usando await
+        const dados = await carregarDetalhesAgendamento(agendaSelecionada.agendamento.id_agendamento)
+        setAgendamentoSelecionado(dados)
+        console.log(dados)
+
+        // Se já existir prontuário salvo, preenche os textareas
+        if (dados?.prontuario) {
+          setAnalise(dados.prontuario.analise || '')
+          setResultados(dados.prontuario.resultados || '')
+        } else {
+          setAnalise('')
+          setResultados('')
+        }
+      } catch (error) {
+        console.error("Erro ao buscar detalhes", error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    // Executa a função
+    buscarDadosNoServidor()
+
+  }, [isOpen, agendaSelecionada])
+
+  if (!isOpen) return null
+  if (loading) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+        <div className="bg-background p-6 rounded-lg shadow-lg">
+          <p>Carregando prontuário...</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Previne erros se os dados não chegarem
+  if (!agendamentoSelecionado) return null
+
+  const dataFormatada = new Date(agendamentoSelecionado.agenda.data_hora).toLocaleString('pt-BR', {
     timeZone: 'UTC',
     day: '2-digit',
     month: '2-digit',
@@ -47,41 +88,25 @@ export function ModalDetalhesAgendamento({ isOpen, onClose, agendaSelecionada, o
   }).replace(', ', ' às ')
 
   const handleSalvarProntuario = async () => {
-    try {
-      setLoading(true)
-      
+    setLoading(true)
+
+    const resposta = await salvarProntuario(
+      agendamentoSelecionado.id_agendamento,
+      analise,
+      resultados
+    )
+
+    if (resposta.sucesso) {
       alert('Prontuário salvo com sucesso!')
-    } catch (error) {
-      console.error(error)
-      alert('Erro ao salvar prontuário.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleConcluirConsulta = async () => {
-    try {
-      setLoading(true)
-      
-      const response = await fetch(`/api/agendas/${agendaSelecionada.id_agenda}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'CONCLUIDO' })
-      })
-
-      if (!response.ok) throw new Error('Falha ao concluir consulta')
-
-      alert('Consulta marcada como concluída!')
-      onStatusChange(agendaSelecionada.id_agenda, 'CONCLUIDO')
       onClose()
-      
-    } catch (error) {
-      console.error(error)
-      alert('Erro ao atualizar status.')
-    } finally {
-      setLoading(false)
+    } else {
+      alert(resposta.erro)
     }
+
+    setLoading(false)
   }
+
+  const handleConcluirConsulta = () => {}
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -96,51 +121,51 @@ export function ModalDetalhesAgendamento({ isOpen, onClose, agendaSelecionada, o
         <div className="mt-2 grid grid-cols-1 gap-4 rounded-lg border bg-muted/20 p-4 sm:grid-cols-2">
           <div className="space-y-3">
             <div>
-              <Label className="flex items-center gap-1 text-xs text-muted-foreground"><User className="h-3 w-3"/> Paciente</Label>
-              <p className="font-medium">{agendaSelecionada.agendamento.paciente.usuario.nome}</p>
+              <Label className="flex items-center gap-1 text-xs text-muted-foreground"><User className="h-3 w-3" /> Paciente</Label>
+              <p className="font-medium">{agendamentoSelecionado.paciente.usuario.nome}</p>
             </div>
             <div>
               <Label className="text-xs text-muted-foreground">Cartão SUS</Label>
-              <p className="text-sm">{maskCartaoSus(agendaSelecionada.agendamento.paciente.cartao_sus)}</p>
+              <p className="text-sm">{maskCartaoSus(agendamentoSelecionado.paciente.cartao_sus)}</p>
             </div>
           </div>
 
           <div className="space-y-3">
             <div>
-              <Label className="flex items-center gap-1 text-xs text-muted-foreground"><Stethoscope className="h-3 w-3"/> Médico(a)</Label>
+              <Label className="flex items-center gap-1 text-xs text-muted-foreground"><Stethoscope className="h-3 w-3" /> Médico(a)</Label>
               {/* Ajuste o caminho de 'usuario.nome' conforme a sua interface Especialista */}
-              <p className="font-medium">{agendaSelecionada.especialista?.usuario?.nome}</p>
-              <p className="text-xs text-muted-foreground">{agendaSelecionada.especialista?.especialidade}</p>
+              <p className="font-medium">{agendamentoSelecionado.agenda.especialista?.usuario?.nome}</p>
+              <p className="text-xs text-muted-foreground">{agendamentoSelecionado.agenda.especialista?.especialidade}</p>
             </div>
             <div>
-              <Label className="flex items-center gap-1 text-xs text-muted-foreground"><Clock className="h-3 w-3"/> Data e Hora</Label>
+              <Label className="flex items-center gap-1 text-xs text-muted-foreground"><Clock className="h-3 w-3" /> Data e Hora</Label>
               <p className="text-sm font-semibold text-primary">{dataFormatada}</p>
             </div>
           </div>
         </div>
 
         <div className="mt-4 space-y-2">
-          <Label htmlFor="prontuario" className="text-base font-semibold">Resultados da Consulta</Label>
+          <Label htmlFor="prontuario" className="text-base font-semibold">Orientações e Resultados</Label>
           <Textarea
             id="prontuario"
-            placeholder="Digite os resultados obtidos através da analise do paciente"
+            placeholder="Digite os resultados obtidos através da analise do paciente, essas informações ficarão disponíveis para ele depois da consulta"
             className="min-h-[150px] resize-none"
-            value={prontuario.resultados}
-            onChange={(e) => setProntuario((prevData) => ({ ...prevData, resultados: e.target.value }))}
+            value={resultados}
+            onChange={(e) => setResultados(e.target.value)}
           />
 
-          <Label htmlFor="prontuario" className="text-base font-semibold">Análise Médica</Label>
+          <Label htmlFor="prontuario" className="text-base font-semibold">Análise Clínica</Label>
           <Textarea
             id="prontuario"
-            placeholder="Digite os sintomas, evolução clínica, prescrições e orientações dadas ao paciente..."
+            placeholder="Digite os sintomas, evolução clínica, prescrições e orientações dadas ao paciente, essa informação não será informada ao paciente"
             className="min-h-[150px] resize-none"
-            value={prontuario.analise}
-            onChange={(e) => setProntuario((prevData) => ({ ...prevData, analise: e.target.value }))}
+            value={analise}
+            onChange={(e) => setAnalise(e.target.value)}
           />
           <div className="flex justify-end">
-             <Button variant="default" size="default" onClick={handleSalvarProntuario} disabled={loading || !prontuario.analise.trim() || !prontuario.resultados.trim()} className="gap-2">
-               <Save className="h-4 w-4" /> Salvar Prontuário
-             </Button>
+            <Button variant="default" size="default" onClick={handleSalvarProntuario} disabled={loading || !analise.trim() || !resultados.trim()} className="gap-2">
+              <Save className="h-4 w-4" /> Salvar Prontuário
+            </Button>
           </div>
         </div>
 
@@ -148,8 +173,8 @@ export function ModalDetalhesAgendamento({ isOpen, onClose, agendaSelecionada, o
           <Button variant="ghost" onClick={onClose} disabled={loading}>
             Voltar
           </Button>
-          <Button 
-            onClick={handleConcluirConsulta} 
+          <Button
+            onClick={handleConcluirConsulta}
             disabled={loading}
             className="gap-2 bg-green-600 text-white hover:bg-green-700"
           >

@@ -6,13 +6,14 @@ import { ClipboardPlus, Edit, Loader, PersonStanding, Plus, PlusCircle, Search, 
 import { useEffect, useState } from "react";
 import {CadastroEspecialistaForm} from "@/components/painel/forms/cadastro-especialista-form";
 import { EspecialistaEditModal } from "@/components/painel/modal/especialista-edit-modal";
+import { Especialista } from "@/lib/utils";
 
 interface EspecialistaResponse {
     especialistas: []
 }
 
 export default function EspecialistasPage() {
-    const [especialistas, setEspecialistas] = useState([]);
+    const [especialistas, setEspecialistas] = useState<Especialista[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<String | null>(null);
     const [page, setPage] = useState(1);
@@ -108,7 +109,7 @@ export default function EspecialistasPage() {
                     <h3 className="text-lg font-medium text-foreground mb-2">Nenhum especialista encontrado</h3>
                 </div>
                 ) : (
-                    especialistas.map ((especialista: any) => (
+                    especialistas.toSorted((a, b) => a.usuario.nome.localeCompare(b.usuario.nome)).map ((especialista: any) => (
                         <div  
                             key={especialista.id_especialista}
                             className="group p-4 rounded-xl bg-card border border-border hover:border-border/80 hover:shadow-md transition-all duration-200"

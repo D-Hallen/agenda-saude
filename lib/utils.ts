@@ -25,6 +25,15 @@ export interface Especialista {
   }
 }
 
+export interface Administrador {
+  id_administrador: string
+  cargo: cargoAdmin
+  usuario: {
+    nome: string
+    sexo: string
+  }
+}
+
 export interface Agenda {
   id_agenda: string
   data_hora: Date | string
@@ -69,10 +78,26 @@ export interface Agendamento {
       }
     }
   }
+  prontuario?: Prontuario
 }
 
-export type AgendamentoStatus = 'RESERVADO' | 'DISPONIVEL' | 'FINALIZADO'
+export interface Prontuario {
+  id_prontuario: string
+  analise: string
+  resultados: string
 
+  id_agendamento: string
+  agendamento: Agendamento
+}
+
+export type AgendamentoStatus = 'RESERVADO' | 'DISPONIVEL' | 'FINALIZADO' | 'CANCELADO'
+
+type cargoAdmin = [
+  "COORDENADOR",
+  "RECEPCAO",
+  "GESTOR",
+  "TI"
+]
 
 
 export const convertDateTime = (dataIso: Date | string) => {

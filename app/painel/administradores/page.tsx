@@ -6,13 +6,14 @@ import { Building, Edit, Loader, PersonStanding, Plus, Search } from "lucide-rea
 import { useEffect, useState } from "react";
 import { AdministradorEditModal } from "@/components/painel/modal/administrador-edit-modal";
 import { CadastroAdministradorForm } from "@/components/painel/forms/cadastro-administrador-form";
+import { Administrador } from "@/lib/utils";
 
 interface AdministradorResponse {
     administradores: []
 }
 
 export default function AdministradoresPage() {
-    const [administradores, setAdministradores] = useState([]);
+    const [administradores, setAdministradores] = useState<Administrador[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<String | null>(null);
     const [page, setPage] = useState(1);
@@ -108,7 +109,7 @@ export default function AdministradoresPage() {
                     <h3 className="text-lg font-medium text-foreground mb-2">Nenhum administrador encontrado</h3>
                 </div>
                 ) : (
-                    administradores.map ((administrador: any) => (
+                    administradores.toSorted((a, b) => a.usuario.nome.localeCompare(b.usuario.nome)).map ((administrador: any) => (
                         <div  
                             key={administrador.id_administrador}
                             className="group p-4 rounded-xl bg-card border border-border hover:border-border/80 hover:shadow-md transition-all duration-200"

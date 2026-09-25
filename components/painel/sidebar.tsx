@@ -116,7 +116,7 @@ export function Sidebar({
 
         <div className="border-t border-sidebar-border p-3">
           <button className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground focus-visible:ring-3 focus-visible:ring-sidebar-ring focus-visible:outline-none w-full"
-            onClick={() => setModalOpen(true)}>
+            onClick={() =>  setModalOpen(true)}>
             <span className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
               {user?.nome.split(" ")[0].charAt(0).toUpperCase()}
             </span>
