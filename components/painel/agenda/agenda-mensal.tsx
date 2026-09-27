@@ -1,53 +1,54 @@
 'use client'
 
-import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, isSameMonth, isSameDay, format } from 'date-fns'
-import { ptBR } from 'date-fns/locale'
+import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, isSameMonth, isSameDay } from 'date-fns'
 import { Agenda, cn } from '@/lib/utils'
 
-
 type Props = {
-  dataReferencia: Date // O mês que está sendo exibido
-  filtroEspecialista: string // 'todos' ou ID do médico
+  dataReferencia: Date
+  filtroEspecialista: string 
   agendas: Agenda[]
   onSelecionarDia: (dia: Date) => void
 }
 
-// Helper para garantir que a comparação de datas respeite o UTC do banco
 function getChaveDataUTC(dataIso: string | Date) {
   const data = typeof dataIso === 'string' ? new Date(dataIso) : dataIso;
-  return data.toLocaleDateString('en-CA', { timeZone: 'UTC' }); // Retorna "YYYY-MM-DD"
+  return data.toLocaleDateString('en-CA', { timeZone: 'UTC' }); 
 }
 
 export function AgendaMensal({ dataReferencia, filtroEspecialista, agendas, onSelecionarDia }: Props) {
-  // Gera a matriz de dias (exatamente como o calendário de parede, completando com dias do mês anterior/próximo)
+  
   const inicioMes = startOfMonth(dataReferencia);
   const fimMes = endOfMonth(inicioMes);
+  
+  // 1. Mudamos weekStartsOn para 1 (Segunda) e filtramos Dom(0) e Sáb(6)
   const diasDoCalendario = eachDayOfInterval({
-    start: startOfWeek(inicioMes, { weekStartsOn: 0 }), // Domingo
-    end: endOfWeek(fimMes, { weekStartsOn: 0 }),
+    start: startOfWeek(inicioMes, { weekStartsOn: 1 }), 
+    end: endOfWeek(fimMes, { weekStartsOn: 1 }),
+  }).filter((dia) => {
+    const diaDaSemana = dia.getDay();
+    return diaDaSemana !== 0 && diaDaSemana !== 6; 
   });
 
   const hoje = new Date();
 
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-      {/* Cabeçalho (Dom, Seg, Ter...) */}
-      <div className="grid grid-cols-7 border-b border-border bg-muted/50">
-        {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((dia) => (
+      {/* 2. Cabeçalho alterado para grid-cols-5 e apenas dias úteis */}
+      <div className="grid grid-cols-5 border-b border-border bg-muted/50">
+        {['Seg', 'Ter', 'Qua', 'Qui', 'Sex'].map((dia) => (
           <div key={dia} className="px-2 py-2 text-center text-xs font-semibold uppercase text-muted-foreground">
             {dia}
           </div>
         ))}
       </div>
 
-      {/* Grade de Dias */}
-      <div className="grid grid-cols-7">
+      {/* 3. Grade alterada para grid-cols-5 */}
+      <div className="grid grid-cols-5">
         {diasDoCalendario.map((diaAtual) => {
           const foraDoMes = !isSameMonth(diaAtual, dataReferencia);
           const ehHoje = isSameDay(diaAtual, hoje);
-          const chaveDiaCalendario = getChaveDataUTC(diaAtual); // Se baseia no UTC para não dar erro de fuso
+          const chaveDiaCalendario = getChaveDataUTC(diaAtual); 
 
-          // Filtra as vagas exclusivas deste dia e deste médico
           const vagasDoDia = agendas.filter((a) => {
             const bateuData = getChaveDataUTC(a.data_hora) === chaveDiaCalendario;
             const bateuFiltro = filtroEspecialista === 'todos' || a.id_especialista === filtroEspecialista;

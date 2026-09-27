@@ -41,6 +41,7 @@ export function ModalDetalhesAgendamento({ isOpen, onClose, agendaSelecionada, o
       try {
         // Pede os dados para a Server Action usando await
         const dados = await carregarDetalhesAgendamento(agendaSelecionada.agendamento.id_agendamento)
+        if (!dados) return
         setAgendamentoSelecionado(dados)
         console.log(dados)
 

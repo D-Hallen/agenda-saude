@@ -27,10 +27,12 @@ export function LoginForm() {
 
     if (onlyDigits(cpf).length !== 11) {
       setErro('Informe um CPF válido com 11 dígitos.')
+      setLoading(false)
       return
     }
     if (senha.length < 1) {
       setErro('Informe sua senha para continuar.')
+      setLoading(false)
       return
     }
     try {

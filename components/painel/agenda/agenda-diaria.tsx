@@ -8,6 +8,7 @@ import { Agenda, Agendamento } from '@/lib/utils';
 import { maskCartaoSus } from '@/lib/masks';
 import { useState } from 'react';
 import { ModalDetalhesAgendamento } from './agendamento-modal';
+import Link from 'next/link';
 
 // Tipagem expandida: A API deve trazer os dados do paciente quando a vaga estiver RESERVADA
 
@@ -15,11 +16,10 @@ import { ModalDetalhesAgendamento } from './agendamento-modal';
 type Props = {
   diaSelecionado: Date;
   agendas: Agenda[];
-  onAgendar: (idAgenda: string) => void;
   onVerDetalhes: (idAgendamento: string) => void;
 };
 
-export function AgendaDiaria({ diaSelecionado, agendas, onAgendar, onVerDetalhes }: Props) {
+export function AgendaDiaria({ diaSelecionado, agendas, onVerDetalhes }: Props) {
   const [agendaSelecionada, setAgendaSelecionada] = useState<Agenda | null>(null);
   const chaveDiaSelecionado = diaSelecionado.toLocaleDateString('en-CA', { timeZone: 'UTC' });
 
@@ -71,15 +71,21 @@ export function AgendaDiaria({ diaSelecionado, agendas, onAgendar, onVerDetalhes
                       {isDisponivel ? (
                         <>
                           <span className="font-medium text-muted-foreground">Vaga Disponível</span>
+                          <span>{agenda.especialista.usuario.nome}</span>
                           <span className="text-xs text-muted-foreground/70">Pronta para agendamento</span>
+                        </>
+                      ) : agenda.agendamento?.paciente ? (
+                        <>
+                          <span className="font-semibold">{agenda.agendamento.paciente.usuario.nome}</span>
+                          <span className="text-xs text-muted-foreground flex items-center gap-1">
+                            <User className="h-3 w-3" />
+                            SUS: {agenda.agendamento.paciente.cartao_sus ? maskCartaoSus(agenda.agendamento.paciente.cartao_sus) : ''}
+                          </span>
                         </>
                       ) : (
                         <>
-                          <span className="font-semibold">{agenda.agendamento?.paciente.usuario.nome}</span>
-                          <span className="text-xs text-muted-foreground flex items-center gap-1">
-                            <User className="h-3 w-3" />
-                            SUS: {agenda.agendamento?.paciente.cartao_sus ? maskCartaoSus(agenda.agendamento?.paciente.cartao_sus) : ''}
-                          </span>
+                          <span>{agenda.especialista.usuario.nome}</span>
+                          <span className="text-sm text-muted-foreground">Horário já reservado</span>
                         </>
                       )}
                     </div>
@@ -87,15 +93,17 @@ export function AgendaDiaria({ diaSelecionado, agendas, onAgendar, onVerDetalhes
 
                   {/* Ações (Botões) */}
                   <div>
-                    { !agenda.agendamento ? (
+                    {!agenda.agendamento ? (
                       <Button
                         size="sm"
                         variant="secondary"
-                        onClick={() => onAgendar(agenda.id_agenda)}
-                        className="gap-2"
+                        disabled={!isDisponivel}
                       >
-                        <PlusCircle className="h-4 w-4" />
-                        Agendar
+                        <Link className="flex-row flex gap-2"
+                          href={`/painel/agendar?especialista=${agenda.id_especialista}&agenda=${agenda.id_agenda}`}>
+                          <PlusCircle className="h-4 w-4" />
+                          Agendar
+                        </Link>
                       </Button>
                     ) : (
                       <div className="flex items-center gap-2 flex-col">

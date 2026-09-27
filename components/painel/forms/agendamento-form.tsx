@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { maskCPF } from '@/lib/masks';
 import { Agenda, convertDateTime, Especialista, Paciente } from '@/lib/utils';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../../ui/alert-dialog';
+import { useSearchParams } from 'next/navigation'
 
 
 const extrairDia = (dataIso: string | Date) => {
@@ -36,8 +37,14 @@ interface PacienteResponse { pacientes: Paciente[] }
 interface EspecialistaResponse { especialistas: Especialista[] }
 interface AgendasResponse { agendas: Agenda[] }
 
-export function AgendamentoForm() {
+interface Props {
+  especialistaIdUrl: string | null,
+  agendaIdUrl: string | null
+}
+
+export function AgendamentoForm({ especialistaIdUrl, agendaIdUrl }: Props) {
   const router = useRouter()
+
   const [formData, setFormData] = useState<{
     paciente: Paciente | null
     especialista: Especialista | null
@@ -61,7 +68,7 @@ export function AgendamentoForm() {
   const [error, setError] = useState('')
   const [agendas, setAgendas] = useState<AgendasResponse['agendas']>([])
   const [diaFiltro, setDiaFiltro] = useState<string>("");
-  const [confirmDialogOpen, setConfirmDialogOpen] = useState (false);
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
 
   const diasUnicos = Array.from(
     new Set(agendas.map((a) => extrairDia(a.data_hora)))
@@ -79,14 +86,13 @@ export function AgendamentoForm() {
   const fetchPacientes = async () => {
     try {
       setLoading(true)
-      const response = await fetch(`/api/pacientes?simples=true}`)
+      const response = await fetch(`/api/pacientes?simples=true`)
       if (!response.ok) {
         throw new Error('Erro ao buscar pacientes')
       }
 
       const data: PacienteResponse = await response.json()
       if (data) {
-        // console.log('Pacientes:', data.pacientes)
         setPacientes(data.pacientes)
       } else {
         setPacientes([])
@@ -102,7 +108,7 @@ export function AgendamentoForm() {
   const fetchEspecialistas = async () => {
     try {
       setLoading(true)
-      const response = await fetch(`/api/especialistas?simples=true}`)
+      const response = await fetch(`/api/especialistas?simples=true`)
       if (!response.ok) {
         throw new Error('Erro ao buscar especialistas')
       }
@@ -149,6 +155,28 @@ export function AgendamentoForm() {
     fetchPacientes()
     fetchEspecialistas()
   }, [])
+
+  useEffect(() => {
+    if (especialistaIdUrl && especialistas.length > 0 && !formData.especialista) {
+      const especialistaEncontrado = especialistas.find(e => e.id_especialista === especialistaIdUrl)
+      if (especialistaEncontrado) {
+        setFormData(prev => ({ ...prev, especialista: especialistaEncontrado }))
+        fetchAgenda(especialistaEncontrado) // Dispara a busca de agendas dele
+      }
+    }
+  }, [especialistaIdUrl, especialistas, formData.especialista])
+
+  // C. Quando as agendas desse médico chegarem, verifica a PROP da URL
+  useEffect(() => {
+    if (agendaIdUrl && agendas.length > 0 && !formData.agenda) {
+      const agendaEncontrada = agendas.find(a => a.id_agenda === agendaIdUrl)
+
+      if (agendaEncontrada) {
+        setFormData(prev => ({ ...prev, agenda: agendaEncontrada }))
+        setDiaFiltro(extrairDia(agendaEncontrada.data_hora)) // Ajusta o layout visual
+      } 
+    }
+  }, [agendaIdUrl, agendas, formData.agenda])
 
   const handlePaciente = (idSelecionado: string | null) => {
     if (!idSelecionado) return
@@ -219,8 +247,8 @@ export function AgendamentoForm() {
 
   const handleCreation = async () => {
     setLoading(true)
-    try{
-      const response = await fetch ('/api/agendamento', {
+    try {
+      const response = await fetch('/api/agendamento', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -239,13 +267,13 @@ export function AgendamentoForm() {
       alert('Agendamento realizado com sucesso!')
       setErro(null)
       router.push('/painel')
-    }catch (error: any) {
+    } catch (error: any) {
       setErro('Ocorreu um erro ao criar o agendamento. Tente novamente.' + (error instanceof Error ? ` Detalhes: ${error.message}` : ''))
     } finally {
       setLoading(false)
       setConfirmDialogOpen(false)
     }
-    
+
   }
 
   return (
@@ -321,7 +349,7 @@ export function AgendamentoForm() {
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {diasUnicos.length > 0 ?(diasUnicos.map((dia) => (
+              {diasUnicos.length > 0 ? (diasUnicos.map((dia) => (
                 <SelectItem key={dia} value={dia}>
                   {dia}
                 </SelectItem>
@@ -411,7 +439,7 @@ export function AgendamentoForm() {
             <AlertDialogTitle>Confirme o agendamento</AlertDialogTitle>
             <AlertDialogDescription>
               <span>Deseja agendar uma consulta do paciente <b className="text-primary">{formData.paciente?.usuario.nome}</b> com  <b className="text-primary">{formData.especialista?.usuario.nome}</b> em </span>
-              <span className="text-primary font-bold">{formData.agenda?.data_hora? convertDateTime(formData.agenda?.data_hora) : ''}</span>
+              <span className="text-primary font-bold">{formData.agenda?.data_hora ? convertDateTime(formData.agenda?.data_hora) : ''}</span>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -159,7 +159,7 @@ export default function DashboardPaciente({ nomePaciente, proximaConsulta, histo
             </CardContent>
             {historico.length > 0 && (
               <CardFooter className="pt-0 border-t mt-4 p-4 pb-4">
-                <Link href="/historico" className="w-full">
+                <Link href="/painel/historico" className="w-full">
                   <Button variant="ghost" className="w-full text-primary">
                     Ver todo o histórico
                   </Button>

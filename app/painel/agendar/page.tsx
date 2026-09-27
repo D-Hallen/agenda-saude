@@ -1,9 +1,12 @@
 'use client'
 
 import { AgendamentoForm } from "@/components/painel/forms/agendamento-form";
-
+import { useRouter, useSearchParams } from 'next/navigation'
 
 export default function AgendarPage() {
+  const searchParams = useSearchParams()
+  const especialistaIdUrl = searchParams.get('especialista')
+  const agendaIdUrl = searchParams.get('agenda')
   
   return (
     <div className="md:w-full lg:*:w-1/2 flex flex-col items-center justify-center px-4 py-2">
@@ -16,7 +19,10 @@ export default function AgendarPage() {
         aria-labelledby="titulo-acesso"
         className="rounded-2xl border border-border w-full lg:mx-5 bg-card p-6 shadow-sm sm:p-8"
       >
-        <AgendamentoForm />
+        <AgendamentoForm 
+        agendaIdUrl={agendaIdUrl}
+        especialistaIdUrl={especialistaIdUrl}
+        />
       </section>
     </div>
   )

@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AgendaCalendarioCadastro } from '@/components/painel/forms/cadastro-agenda-modal';
+import { useRouter } from 'next/navigation';
 
 interface PacienteResponse { pacientes: Paciente[] }
 interface EspecialistaResponse { especialistas: Especialista[] }
@@ -28,6 +29,7 @@ export default function TelaDeAgendamentos() {
     const [dataReferencia, setDataReferencia] = useState(new Date()) // Controla o mês/semana atual
     const [filtroEspecialista, setFiltroEspecialista] = useState<string>('todos')
     const [agendaModalOpen, setAgendaModalOpen] = useState(false)
+    const router = useRouter()
 
     const irParaAnterior = () => {
         if (visualizacao === 'mensal') {
@@ -238,6 +240,8 @@ export default function TelaDeAgendamentos() {
                         agendas={agendas}
                         onSelecionarHorario={(idAgenda) => {
                             console.log("Abrir modal de agendar para a vaga:", idAgenda)
+                            const agendaEncontrada = agendas.find(e => e.id_agenda === idAgenda)
+                            if (agendaEncontrada) {router.push(`/painel/agendar?especialista=${agendaEncontrada.id_especialista}&agenda=${agendaEncontrada.id_agenda}`)}
                         }}
                     />
                 )}
@@ -257,9 +261,6 @@ export default function TelaDeAgendamentos() {
                         <AgendaDiaria
                             diaSelecionado={diaSelecionado}
                             agendas={agendas}
-                            onAgendar={(idAgenda) => {
-                                console.log('Iniciar processo de agendamento para a vaga', idAgenda)
-                            }}
                             onVerDetalhes={(idAgendamento) => {
                                 console.log('Ver prontuário/detalhes do agendamento', idAgendamento)
                             }}

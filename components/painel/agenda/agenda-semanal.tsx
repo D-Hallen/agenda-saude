@@ -24,8 +24,11 @@ function extrairHoraUTC(dataIso: string | Date) {
 export function AgendaSemanal({ dataReferencia, filtroEspecialista, agendas, onSelecionarHorario }: Props) {
   // Pega todos os dias da semana atual (Dom a Sáb)
   const diasDaSemana = eachDayOfInterval({
-    start: startOfWeek(dataReferencia, { weekStartsOn: 0 }),
-    end: endOfWeek(dataReferencia, { weekStartsOn: 0 }),
+    start: startOfWeek(dataReferencia, { weekStartsOn: 1 }),
+    end: endOfWeek(dataReferencia, { weekStartsOn: 1 }),
+  }).filter((dia) => {
+    const diaDaSemana = dia.getDay();
+    return diaDaSemana !== 0 && diaDaSemana !== 6; 
   });
 
   const hoje = new Date();
@@ -33,7 +36,7 @@ export function AgendaSemanal({ dataReferencia, filtroEspecialista, agendas, onS
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm flex flex-col">
       {/* Cabeçalho da Semana */}
-      <div className="grid grid-cols-7 border-b border-border bg-muted/30">
+      <div className="grid grid-cols-5 border-b border-border bg-muted/30">
         {diasDaSemana.map((dia) => {
           const ehHoje = isSameDay(dia, hoje);
           return (
@@ -50,7 +53,7 @@ export function AgendaSemanal({ dataReferencia, filtroEspecialista, agendas, onS
       </div>
 
       {/* Colunas de Horários */}
-      <div className="grid grid-cols-7 flex-1">
+      <div className="grid grid-cols-5 flex-1">
         {diasDaSemana.map((dia) => {
           const chaveDia = getChaveDataUTC(dia);
           
