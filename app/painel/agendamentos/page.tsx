@@ -14,6 +14,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { AgendaCalendarioCadastro } from '@/components/painel/forms/cadastro-agenda-modal';
 import { useRouter } from 'next/navigation';
 
+function getChaveDataUTC(dataIso: string | Date) {
+    const data = typeof dataIso === 'string' ? new Date(dataIso) : dataIso;
+    return data.toLocaleDateString('en-CA', { timeZone: 'UTC' });
+}
+
 interface PacienteResponse { pacientes: Paciente[] }
 interface EspecialistaResponse { especialistas: Especialista[] }
 interface AgendasResponse { agendas: Agenda[] }
@@ -54,7 +59,7 @@ export default function TelaDeAgendamentos() {
     const fetchPacientes = async () => {
         try {
             setLoading(true)
-            const response = await fetch(`/api/pacientes?simples=true}`)
+            const response = await fetch(`/api/pacientes?simples=true`)
             if (!response.ok) {
                 throw new Error('Erro ao buscar pacientes')
             }
@@ -77,7 +82,7 @@ export default function TelaDeAgendamentos() {
     const fetchEspecialistas = async () => {
         try {
             setLoading(true)
-            const response = await fetch(`/api/especialistas?simples=true}`)
+            const response = await fetch(`/api/especialistas?simples=true`)
             if (!response.ok) {
                 throw new Error('Erro ao buscar especialistas')
             }
@@ -142,6 +147,17 @@ export default function TelaDeAgendamentos() {
 
         return nome
     }
+
+    const agendasFiltradasPeloMedico = agendas.filter((agenda) => {
+        return filtroEspecialista === 'todos' || agenda.id_especialista === filtroEspecialista;
+    });
+
+    const agendasDoDiaSelecionado = diaSelecionado
+        ? agendasFiltradasPeloMedico.filter((agenda) =>
+            getChaveDataUTC(agenda.data_hora) === getChaveDataUTC(diaSelecionado)
+        )
+        : [];
+
 
     return (
         <div className="flex h-full flex-col space-y-6 p-6">
@@ -226,8 +242,7 @@ export default function TelaDeAgendamentos() {
                 {visualizacao === 'mensal' ? (
                     <AgendaMensal
                         dataReferencia={dataReferencia}
-                        filtroEspecialista={filtroEspecialista}
-                        agendas={agendas}
+                        agendas={agendasFiltradasPeloMedico}
                         onSelecionarDia={(dia) => {
                             // Ao clicar num dia do calendário mensal, abre o painel lateral com a AgendaDiaria
                             setDiaSelecionado(dia)
@@ -236,12 +251,11 @@ export default function TelaDeAgendamentos() {
                 ) : (
                     <AgendaSemanal
                         dataReferencia={dataReferencia}
-                        filtroEspecialista={filtroEspecialista}
-                        agendas={agendas}
+                        agendas={agendasFiltradasPeloMedico}
                         onSelecionarHorario={(idAgenda) => {
                             console.log("Abrir modal de agendar para a vaga:", idAgenda)
                             const agendaEncontrada = agendas.find(e => e.id_agenda === idAgenda)
-                            if (agendaEncontrada) {router.push(`/painel/agendar?especialista=${agendaEncontrada.id_especialista}&agenda=${agendaEncontrada.id_agenda}`)}
+                            if (agendaEncontrada) { router.push(`/painel/agendar?especialista=${agendaEncontrada.id_especialista}&agenda=${agendaEncontrada.id_agenda}`) }
                         }}
                     />
                 )}
@@ -260,7 +274,7 @@ export default function TelaDeAgendamentos() {
                     {diaSelecionado && (
                         <AgendaDiaria
                             diaSelecionado={diaSelecionado}
-                            agendas={agendas}
+                            agendas={agendasDoDiaSelecionado}
                             onVerDetalhes={(idAgendamento) => {
                                 console.log('Ver prontuário/detalhes do agendamento', idAgendamento)
                             }}

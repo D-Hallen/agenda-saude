@@ -7,7 +7,7 @@ import fs from "node:fs";
 function getSecretEdge(): Uint8Array {
   // const secret = process.env.HASH_SECRET
   let secret: string | undefined = undefined;
-  
+
 
   if (fs.existsSync("/run/secrets/hash_secret")) {
     try {
@@ -32,8 +32,8 @@ function getSecretEdge(): Uint8Array {
 const publicRoutes = ['/login', '/register']
 
 export async function proxy(req: NextRequest) {
-const { pathname } = req.nextUrl
-  
+  const { pathname } = req.nextUrl
+
   const isApiRoute = pathname.startsWith('/api')
 
   const authHeader = req.headers.get('authorization');
@@ -42,8 +42,8 @@ const { pathname } = req.nextUrl
     authHeader === 'Bearer DEV_TOKEN_MESTRE_123'
   ) {
     const requestHeaders = new Headers(req.headers);
-    requestHeaders.set('x-user-id', 'COLE_AQUI_UM_UUID_REAL_DO_BANCO'); 
-    requestHeaders.set('x-user-role', 'ADMIN'); 
+    requestHeaders.set('x-user-id', 'COLE_AQUI_UM_UUID_REAL_DO_BANCO');
+    requestHeaders.set('x-user-role', 'ADMIN');
     return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
@@ -77,7 +77,7 @@ const { pathname } = req.nextUrl
 
     // 3. CORREÇÃO: Inclusão dos parênteses para isolar as condições "OU"
     if (
-      (pathname.startsWith('/api/administradores') || pathname.startsWith('/api/estatisticas')) 
+      (pathname.startsWith('/api/administradores') || pathname.startsWith('/api/estatisticas'))
       && userRole !== 'ADMINISTRADOR'
     ) {
       return NextResponse.json({ message: 'Acesso Negado: Permissão Insuficiente' }, { status: 403 });
@@ -87,25 +87,33 @@ const { pathname } = req.nextUrl
       if (userRole === 'PACIENTE') {
         if (req.method !== 'GET') {
           return NextResponse.json(
-            { message: 'Acesso Negado: Pacientes não podem alterar especialistas' }, 
+            { message: 'Acesso Negado: Pacientes não podem alterar especialistas' },
             { status: 403 }
           );
         }
       } else if (userRole !== 'ESPECIALISTA' && userRole !== 'ADMINISTRADOR') {
         return NextResponse.json(
-          { message: 'Acesso Negado: Permissão Insuficiente' }, 
+          { message: 'Acesso Negado: Permissão Insuficiente' },
           { status: 403 }
         );
       }
     }
 
-    if (userRole === "PACIENTE" || !userRole){
-      if (pathname.startsWith('/painel/especialistas') || pathname.startsWith('/painel/administradores')){
+    if (userRole === "PACIENTE" || !userRole) {
+      if (pathname.startsWith('/painel/especialistas') || pathname.startsWith('/painel/administradores')) {
         return NextResponse.redirect(new URL('/painel', req.url))
       }
+      if (pathname.startsWith('/api/agendas') || pathname.startsWith('/api/prontuarios')) {
+        if (req.method !== 'GET') {
+          return NextResponse.json(
+            { message: 'Acesso Negado: Pacientes não podem cadastrar essas informações' },
+            { status: 403 }
+          );
+        }
+      }
     }
-    if (userRole === "ESPECIALISTA"){
-      if (pathname.startsWith('/painel/administradores')){
+    if (userRole === "ESPECIALISTA") {
+      if (pathname.startsWith('/painel/administradores')) {
         return NextResponse.redirect(new URL('/painel', req.url))
       }
     }
@@ -113,7 +121,7 @@ const { pathname } = req.nextUrl
     const requestHeaders = new Headers(req.headers);
     requestHeaders.set('x-user-id', userId);
     requestHeaders.set('x-user-role', userRole);
-    
+
     return NextResponse.next({
       request: {
         headers: requestHeaders,
@@ -122,7 +130,7 @@ const { pathname } = req.nextUrl
 
   } catch (error) {
     console.error('Falha de autenticação no Middleware:', error)
-    
+
     // Se o token expirar durante o uso:
     if (isApiRoute) {
       const response = NextResponse.json({ message: "Sessão expirada" }, { status: 401 })

@@ -4,13 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { User, Clock, PlusCircle } from 'lucide-react';
-import { Agenda, Agendamento } from '@/lib/utils';
+import { Agenda } from '@/lib/utils';
 import { maskCartaoSus } from '@/lib/masks';
 import { useState } from 'react';
 import { ModalDetalhesAgendamento } from './agendamento-modal';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
-// Tipagem expandida: A API deve trazer os dados do paciente quando a vaga estiver RESERVADA
 
 
 type Props = {
@@ -29,6 +28,9 @@ export function AgendaDiaria({ diaSelecionado, agendas, onVerDetalhes }: Props) 
   });
   agendasDoDia.sort((a, b) => new Date(a.data_hora).getTime() - new Date(b.data_hora).getTime());
   const tituloDia = format(diaSelecionado, "EEEE, dd 'de' MMMM", { locale: ptBR });
+  const router = useRouter();
+
+  
 
   return (
     <div className="flex h-full flex-col space-y-4 pl-4">
@@ -39,7 +41,7 @@ export function AgendaDiaria({ diaSelecionado, agendas, onVerDetalhes }: Props) 
         </p>
       </div>
 
-      <div className="flex-1 overflow-y-auto space-y-3 pr-2">
+      <div className="flex-1 overflow-y-auto space-y-3 pr-2 pb-24">
         {agendasDoDia.length === 0 ? (
           <div className="flex h-32 items-center justify-center rounded-lg border border-dashed">
             <span className="text-sm text-muted-foreground">Nenhuma agenda para este dia.</span>
@@ -98,12 +100,10 @@ export function AgendaDiaria({ diaSelecionado, agendas, onVerDetalhes }: Props) 
                         size="sm"
                         variant="secondary"
                         disabled={!isDisponivel}
+                        onClick={() => router.push(`/painel/agendar?especialista=${agenda.id_especialista}&agenda=${agenda.id_agenda}`)}
                       >
-                        <Link className="flex-row flex gap-2"
-                          href={`/painel/agendar?especialista=${agenda.id_especialista}&agenda=${agenda.id_agenda}`}>
-                          <PlusCircle className="h-4 w-4" />
-                          Agendar
-                        </Link>
+                        <PlusCircle className="h-4 w-4 mr-2" />
+                        Agendar
                       </Button>
                     ) : (
                       <div className="flex items-center gap-2 flex-col">
@@ -117,14 +117,6 @@ export function AgendaDiaria({ diaSelecionado, agendas, onVerDetalhes }: Props) 
                         >
                           Detalhes
                         </Button>
-                        <ModalDetalhesAgendamento
-                          isOpen={!!agendaSelecionada}
-                          onClose={() => setAgendaSelecionada(null)}
-                          agendaSelecionada={agendaSelecionada}
-                          onStatusChange={(idAgenda, novoStatus) => {
-                            console.log(`Vaga ${idAgenda} atualizada para ${novoStatus}`);
-                          }}
-                        />
                       </div>
                     )}
                   </div>
@@ -134,6 +126,14 @@ export function AgendaDiaria({ diaSelecionado, agendas, onVerDetalhes }: Props) 
           })
         )}
       </div>
+      <ModalDetalhesAgendamento
+        isOpen={!!agendaSelecionada}
+        onClose={() => setAgendaSelecionada(null)}
+        agendaSelecionada={agendaSelecionada}
+        onStatusChange={(idAgenda, novoStatus) => {
+          console.log(`Vaga ${idAgenda} atualizada para ${novoStatus}`);
+        }}
+      />
     </div>
   );
 }

@@ -1,18 +1,24 @@
 'use client'
 
 import Link from 'next/link'
-import { Calendar, Clock, Stethoscope, PlusCircle, FileText, XCircle, CheckCircle } from 'lucide-react'
+import { Calendar, Clock, Stethoscope, PlusCircle, FileText, XCircle, CheckCircle, Loader } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Agenda } from '@/lib/utils';
+import { Agenda, Agendamento } from '@/lib/utils';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 
 type Props = {
   nomePaciente: string
-  proximaConsulta: Agenda | null
+  proximaConsulta: {
+    id_agendamento: string,
+    data_hora: string,
+    status: string,
+    especialista: { especialidade: string, usuario:{nome:string}}
+  } | null
   historico: Agenda[]
 }
 
@@ -29,12 +35,56 @@ function formatarDataUTC(dataIso: string | Date) {
 export default function DashboardPaciente({ nomePaciente, proximaConsulta, historico }: Props) {
   const primeiroNome = nomePaciente.split(' ')[0]
   const [cancelarDialogOpen, setCancelarDialogOpen] = useState(false)
+  const [erro, setErro] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  const handleCancelamento = () => {
-    
+  const router = useRouter()
+
+  const handleCancelamento = async () => {
+    if (!proximaConsulta) { return }
+    const agora = new Date();
+    const dataConsulta = new Date(proximaConsulta.data_hora)
+
+    const diffEmMilissegundos = dataConsulta.getTime() - agora.getTime();
+    const diffEmHoras = diffEmMilissegundos / (1000 * 60 * 60);
+
+    if (diffEmHoras <= 0) {
+      setErro("Esta consulta já aconteceu ou está em andamento.");
+      return;
+    }
+
+    if (diffEmHoras < 24) {
+      setErro(
+        "Cancelamentos só são permitidos com no mínimo 24 horas de antecedência. Em caso de emergência, ligue para a UBS."
+      );
+      return;
+    }
+
+    try{
+      setLoading(true)
+      setErro('')
+      console.log(proximaConsulta)
+      const response = await fetch(`/api/agendamento/${proximaConsulta.id_agendamento}`, {
+        method: 'PATCH',   
+      });
+
+      if (!response.ok) {
+        throw new Error('Falha ao comunicar com o servidor.');
+      }
+
+      alert("Consulta cancelada com sucesso!");
+      router.refresh()
+    }catch (error) {
+      console.error(error);
+      setErro("Ocorreu um erro ao cancelar. Tente novamente mais tarde.");
+    } finally {
+      setLoading(false);
+      setCancelarDialogOpen(false);
+    }
   }
   return (
     <div className="flex w-full flex-col space-y-6 p-4 md:p-8">
+      {loading && <Loader className="h-8 w-8 animate-spin" />}
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Olá, {primeiroNome}!</h1>
         <p className="text-muted-foreground">Bem-vindo(a) ao seu painel da Unidade Básica de Saúde.</p>

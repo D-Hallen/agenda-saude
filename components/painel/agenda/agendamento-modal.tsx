@@ -68,7 +68,7 @@ export function ModalDetalhesAgendamento({ isOpen, onClose, agendaSelecionada, o
   if (!isOpen) return null
   if (loading) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div className="bg-background p-6 rounded-lg shadow-lg">
           <p>Carregando prontuário...</p>
         </div>

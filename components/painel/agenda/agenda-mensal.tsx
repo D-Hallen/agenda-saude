@@ -5,28 +5,26 @@ import { Agenda, cn } from '@/lib/utils'
 
 type Props = {
   dataReferencia: Date
-  filtroEspecialista: string 
   agendas: Agenda[]
   onSelecionarDia: (dia: Date) => void
 }
 
 function getChaveDataUTC(dataIso: string | Date) {
   const data = typeof dataIso === 'string' ? new Date(dataIso) : dataIso;
-  return data.toLocaleDateString('en-CA', { timeZone: 'UTC' }); 
+  return data.toLocaleDateString('en-CA', { timeZone: 'UTC' });
 }
 
-export function AgendaMensal({ dataReferencia, filtroEspecialista, agendas, onSelecionarDia }: Props) {
-  
+export function AgendaMensal({ dataReferencia, agendas, onSelecionarDia }: Props) {
+
   const inicioMes = startOfMonth(dataReferencia);
   const fimMes = endOfMonth(inicioMes);
-  
-  // 1. Mudamos weekStartsOn para 1 (Segunda) e filtramos Dom(0) e Sáb(6)
+
   const diasDoCalendario = eachDayOfInterval({
-    start: startOfWeek(inicioMes, { weekStartsOn: 1 }), 
+    start: startOfWeek(inicioMes, { weekStartsOn: 1 }),
     end: endOfWeek(fimMes, { weekStartsOn: 1 }),
   }).filter((dia) => {
     const diaDaSemana = dia.getDay();
-    return diaDaSemana !== 0 && diaDaSemana !== 6; 
+    return diaDaSemana !== 0 && diaDaSemana !== 6;
   });
 
   const hoje = new Date();
@@ -47,12 +45,10 @@ export function AgendaMensal({ dataReferencia, filtroEspecialista, agendas, onSe
         {diasDoCalendario.map((diaAtual) => {
           const foraDoMes = !isSameMonth(diaAtual, dataReferencia);
           const ehHoje = isSameDay(diaAtual, hoje);
-          const chaveDiaCalendario = getChaveDataUTC(diaAtual); 
+          const chaveDiaCalendario = getChaveDataUTC(diaAtual);
 
           const vagasDoDia = agendas.filter((a) => {
-            const bateuData = getChaveDataUTC(a.data_hora) === chaveDiaCalendario;
-            const bateuFiltro = filtroEspecialista === 'todos' || a.id_especialista === filtroEspecialista;
-            return bateuData && bateuFiltro;
+            return getChaveDataUTC(a.data_hora) === chaveDiaCalendario;
           });
 
           const ocupados = vagasDoDia.filter(a => a.status === 'RESERVADO').length;

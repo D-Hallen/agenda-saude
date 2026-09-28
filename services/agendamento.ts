@@ -22,7 +22,6 @@ export async function buscarProximaConsultaPaciente(idPaciente: string) {
     }
   })
 
-  // Se não achar nada, retorna null direto daqui
   if (!agendamento) return null
 
   // Já formata e devolve limpo para o Front-end

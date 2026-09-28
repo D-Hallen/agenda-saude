@@ -87,6 +87,7 @@ export async function GET(req: NextRequest) {
     if (id_paciente) whereClause.id_paciente = id_paciente;
     if (id_especialista) whereClause.agenda = { id_especialista };
 
+
     const agendamentos = await prisma.agendamento.findMany({
       where: whereClause,
       include: {

@@ -11,7 +11,7 @@ export async function GET(
 
     const loggedInUserId = req.headers.get("x-user-id");
     const loggedInUserRole = req.headers.get("x-user-role");
-    
+
     if (!loggedInUserId || !loggedInUserRole) {
       return NextResponse.json({ message: "Usuário não autenticado" }, { status: 401 });
     }
@@ -31,10 +31,10 @@ export async function GET(
             }
           }
         },
-        prontuario: true, 
+        prontuario: true,
       },
     });
-    
+
     if (!agendamento) {
       return NextResponse.json({ message: "Agendamento não encontrado" }, { status: 404 });
     }
@@ -63,7 +63,7 @@ export async function DELETE(
 
     const loggedInUserId = req.headers.get("x-user-id");
     const loggedInUserRole = req.headers.get("x-user-role");
-    
+
     if (!loggedInUserId || !loggedInUserRole) {
       return NextResponse.json({ message: "Usuário não autenticado" }, { status: 401 });
     }
@@ -120,5 +120,59 @@ export async function DELETE(
       return NextResponse.json({ message: "Acesso negado" }, { status: 403 });
     }
     return NextResponse.json({ message: "Erro interno no servidor" }, { status: 500 });
+  }
+}
+
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }) {
+  try {
+
+    const { id } = await params;
+    console.log(id)
+
+    const agendamento = await prisma.agendamento.findUnique({
+      where: { id_agendamento: id },
+      include: { agenda: true }
+    })
+
+    if (!agendamento) {
+      return NextResponse.json({ erro: "Agendamento não encontrado." }, { status: 404 })
+    }
+
+    const agora = new Date()
+    const dataConsulta = new Date(agendamento.agenda.data_hora)
+
+    const diffEmMilissegundos = dataConsulta.getTime() - agora.getTime()
+    const diffEmHoras = diffEmMilissegundos / (1000 * 60 * 60)
+
+    if (diffEmHoras < 24) {
+      return NextResponse.json(
+        { erro: "Cancelamentos só são permitidos com no mínimo 24 horas de antecedência." },
+        { status: 400 } // Bad Request
+      )
+    }
+
+    const agendaAtualizada = await prisma.agenda.update({
+      where: {
+        id_agenda: agendamento.id_agenda
+      },
+      data: {
+        status: 'CANCELADO'
+      }
+    })
+
+    return NextResponse.json({
+      sucesso: true,
+      mensagem: "Consulta cancelada com sucesso.",
+      agenda: agendaAtualizada
+    }, { status: 200 })
+
+  } catch (error) {
+    console.error("Erro ao cancelar agendamento:", error)
+    return NextResponse.json(
+      { erro: "Erro interno ao processar o cancelamento." },
+      { status: 500 }
+    )
   }
 }

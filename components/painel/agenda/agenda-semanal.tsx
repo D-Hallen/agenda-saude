@@ -7,7 +7,6 @@ import { Agenda, cn } from '@/lib/utils'
 
 type Props = {
   dataReferencia: Date // Qualquer dia da semana que se deseja visualizar
-  filtroEspecialista: string
   agendas: Agenda[]
   onSelecionarHorario: (idAgenda: string) => void // Diferente do mensal, aqui já clica na vaga
 }
@@ -21,7 +20,7 @@ function extrairHoraUTC(dataIso: string | Date) {
   return new Date(dataIso).toLocaleTimeString('pt-BR', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' });
 }
 
-export function AgendaSemanal({ dataReferencia, filtroEspecialista, agendas, onSelecionarHorario }: Props) {
+export function AgendaSemanal({ dataReferencia, agendas, onSelecionarHorario }: Props) {
   // Pega todos os dias da semana atual (Dom a Sáb)
   const diasDaSemana = eachDayOfInterval({
     start: startOfWeek(dataReferencia, { weekStartsOn: 1 }),
@@ -59,7 +58,6 @@ export function AgendaSemanal({ dataReferencia, filtroEspecialista, agendas, onS
           
           // Filtra vagas deste dia específico
           const vagasDoDia = agendas
-            .filter(a => getChaveDataUTC(a.data_hora) === chaveDia && (filtroEspecialista === 'todos' || a.id_especialista === filtroEspecialista))
             .sort((a, b) => new Date(a.data_hora).getTime() - new Date(b.data_hora).getTime()); // Ordena cronologicamente
 
           return (
