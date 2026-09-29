@@ -275,9 +275,7 @@ export default function TelaDeAgendamentos() {
                         <AgendaDiaria
                             diaSelecionado={diaSelecionado}
                             agendas={agendasDoDiaSelecionado}
-                            onVerDetalhes={(idAgendamento) => {
-                                console.log('Ver prontuário/detalhes do agendamento', idAgendamento)
-                            }}
+                            onAtualizar={() => fetchAgenda()}
                         />
                     )}
                 </SheetContent>

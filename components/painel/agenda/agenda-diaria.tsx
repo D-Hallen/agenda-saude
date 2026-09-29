@@ -15,10 +15,10 @@ import { useRouter } from 'next/navigation';
 type Props = {
   diaSelecionado: Date;
   agendas: Agenda[];
-  onVerDetalhes: (idAgendamento: string) => void;
+  onAtualizar: () => void
 };
 
-export function AgendaDiaria({ diaSelecionado, agendas, onVerDetalhes }: Props) {
+export function AgendaDiaria({ diaSelecionado, agendas, onAtualizar }: Props) {
   const [agendaSelecionada, setAgendaSelecionada] = useState<Agenda | null>(null);
   const chaveDiaSelecionado = diaSelecionado.toLocaleDateString('en-CA', { timeZone: 'UTC' });
 
@@ -30,7 +30,7 @@ export function AgendaDiaria({ diaSelecionado, agendas, onVerDetalhes }: Props) 
   const tituloDia = format(diaSelecionado, "EEEE, dd 'de' MMMM", { locale: ptBR });
   const router = useRouter();
 
-  
+
 
   return (
     <div className="flex h-full flex-col space-y-4 pl-4">
@@ -107,9 +107,21 @@ export function AgendaDiaria({ diaSelecionado, agendas, onVerDetalhes }: Props) 
                       </Button>
                     ) : (
                       <div className="flex items-center gap-2 flex-col">
-                        <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">
-                          Reservado
-                        </Badge>
+                        {agenda.status === "CONCLUIDO" && (
+                          <Badge variant="outline" className="bg-secondary/10 text-primary border-primary/20">
+                            Finalizado
+                          </Badge>
+                        )}
+                        {agenda.status === "RESERVADO" && (
+                          <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">
+                            Reservado
+                          </Badge>
+                        )}
+                        {agenda.status === "CANCELADO" && (
+                          <Badge variant="destructive" className="bg-yellow-100 text-yellow-600 border-yellow-200">
+                            Cancelado
+                          </Badge>
+                        )}
                         <Button
                           size="sm"
                           variant="ghost"
@@ -128,12 +140,15 @@ export function AgendaDiaria({ diaSelecionado, agendas, onVerDetalhes }: Props) 
       </div>
       <ModalDetalhesAgendamento
         isOpen={!!agendaSelecionada}
-        onClose={() => setAgendaSelecionada(null)}
+        onClose={() => {
+          setAgendaSelecionada(null)
+          onAtualizar()
+        }}
         agendaSelecionada={agendaSelecionada}
         onStatusChange={(idAgenda, novoStatus) => {
           console.log(`Vaga ${idAgenda} atualizada para ${novoStatus}`);
         }}
       />
-    </div>
+    </div >
   );
 }

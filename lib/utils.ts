@@ -90,7 +90,7 @@ export interface Prontuario {
   agendamento: Agendamento
 }
 
-export type AgendamentoStatus = 'RESERVADO' | 'DISPONIVEL' | 'FINALIZADO' | 'CANCELADO'
+export type AgendamentoStatus = 'RESERVADO' | 'DISPONIVEL' | 'CONCLUIDO' | 'CANCELADO'
 
 type cargoAdmin = [
   "COORDENADOR",

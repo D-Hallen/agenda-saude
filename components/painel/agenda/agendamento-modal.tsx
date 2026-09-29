@@ -15,8 +15,9 @@ import { Label } from '@/components/ui/label'
 import { User, Stethoscope, Clock, CheckCircle, Save } from 'lucide-react'
 import { Agenda, Agendamento } from '@/lib/utils';
 import { maskCartaoSus } from '@/lib/masks';
-import { salvarProntuario } from '@/actions/prontuario';
+import { salvarEConcluirAtendimento, salvarProntuario } from '@/actions/prontuario';
 import { carregarDetalhesAgendamento } from '@/actions/agendamento';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 
 type Props = {
@@ -31,7 +32,9 @@ export function ModalDetalhesAgendamento({ isOpen, onClose, agendaSelecionada, o
   const [analise, setAnalise] = useState('')
   const [resultados, setResultados] = useState('')
   const [loading, setLoading] = useState(false)
+  const [erro, setErro] = useState('')
   const [agendamentoSelecionado, setAgendamentoSelecionado] = useState<Agendamento | null>(null)
+  const [cancelarDialogOpen, setCancelarDialogOpen] = useState(false)
 
   useEffect(() => {
     async function buscarDadosNoServidor() {
@@ -99,7 +102,7 @@ export function ModalDetalhesAgendamento({ isOpen, onClose, agendaSelecionada, o
 
     if (resposta.sucesso) {
       alert('Prontuário salvo com sucesso!')
-      onClose()
+      // onClose()
     } else {
       alert(resposta.erro)
     }
@@ -107,7 +110,74 @@ export function ModalDetalhesAgendamento({ isOpen, onClose, agendaSelecionada, o
     setLoading(false)
   }
 
-  const handleConcluirConsulta = () => {}
+  const handleConcluirConsulta = async () => {
+    setErro('')
+    if (!agendamentoSelecionado) return;
+    if (!analise.trim() || !resultados.trim()) {
+      setErro("Por favor, preencha a Análise Clínica e as Orientações antes de concluir.");
+      return;
+    }
+    setLoading(true)
+
+    const resposta = await salvarEConcluirAtendimento(
+      agendamentoSelecionado.id_agendamento,
+      agendamentoSelecionado.id_agenda,
+      analise,
+      resultados
+    );
+
+    if (resposta.sucesso) {
+      alert('Atendimento concluído com sucesso!');
+      if (onStatusChange) {
+        onStatusChange(agendamentoSelecionado.id_agenda, 'CONCLUIDO');
+      }
+      onClose();
+    } else {
+      alert(resposta.erro);
+    }
+
+    setLoading(false)
+  }
+
+  const handleCancelamento = async () => {
+    if (!agendamentoSelecionado) { return }
+    const agora = new Date();
+    const dataConsulta = new Date(agendamentoSelecionado.agenda.data_hora)
+
+    const diffEmMilissegundos = dataConsulta.getTime() - agora.getTime();
+    const diffEmHoras = diffEmMilissegundos / (1000 * 60 * 60);
+
+    if (diffEmHoras <= 0) {
+      setErro("Esta consulta já aconteceu ou está em andamento.");
+      return;
+    }
+
+    if (agendamentoSelecionado.agenda.status == "CONCLUIDO"){
+      setErro("Esta consulta já está finalizada.");
+      return;
+    }
+
+    try {
+      setLoading(true)
+      setErro('')
+      const response = await fetch(`/api/agendamento/${agendamentoSelecionado.id_agendamento}`, {
+        method: 'PATCH',
+      });
+
+      if (!response.ok) {
+        throw new Error('Falha ao comunicar com o servidor.');
+      }
+
+      alert("Consulta cancelada com sucesso!");
+      onClose()
+    } catch (error) {
+      console.error(error);
+      setErro("Ocorreu um erro ao cancelar. Tente novamente mais tarde.");
+    } finally {
+      setLoading(false);
+      setCancelarDialogOpen(false);
+    }
+  }
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -170,20 +240,43 @@ export function ModalDetalhesAgendamento({ isOpen, onClose, agendaSelecionada, o
           </div>
         </div>
 
+        {erro && (
+          <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {erro}
+          </p>
+        )}
+
         <DialogFooter className="mt-6 border-t pt-4">
+          <Button variant="outline" onClick={() => setCancelarDialogOpen(true)} className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+            Cancelar Consulta
+          </Button>
           <Button variant="ghost" onClick={onClose} disabled={loading}>
             Voltar
           </Button>
           <Button
             onClick={handleConcluirConsulta}
-            disabled={loading}
+            disabled={loading || agendaSelecionada?.status == "CONCLUIDO"}
             className="gap-2 bg-green-600 text-white hover:bg-green-700"
           >
             <CheckCircle className="h-4 w-4" />
-            Marcar Consulta como Concluída
+            {agendaSelecionada?.status == "CONCLUIDO" ? "Agendamento já concluido" : "Marcar Consulta como Concluída"}
           </Button>
         </DialogFooter>
       </DialogContent>
+      <AlertDialog open={cancelarDialogOpen} onOpenChange={setCancelarDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Tem certeza que deseja cancelar esse agendamento?</AlertDialogTitle>
+            <AlertDialogDescription>
+              <span>Esta ação não pode ser desfeita.</span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Voltar</AlertDialogCancel>
+            <AlertDialogAction variant={"destructive"} onClick={handleCancelamento}>Cancelar Agendamento</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   )
 }

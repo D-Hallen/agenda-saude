@@ -127,12 +127,11 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { id : idAgendamento } = await params;
 
-    const { id } = await params;
-    console.log(id)
-
+    // 1. Busca o agendamento
     const agendamento = await prisma.agendamento.findUnique({
-      where: { id_agendamento: id },
+      where: { id_agendamento: idAgendamento },
       include: { agenda: true }
     })
 
@@ -140,38 +139,31 @@ export async function PATCH(
       return NextResponse.json({ erro: "Agendamento não encontrado." }, { status: 404 })
     }
 
-    const agora = new Date()
-    const dataConsulta = new Date(agendamento.agenda.data_hora)
+    // 2. Validação das 24 horas
+    // const agora = new Date()
+    // const dataConsulta = new Date(agendamento.agenda.data_hora)
+    
 
-    const diffEmMilissegundos = dataConsulta.getTime() - agora.getTime()
-    const diffEmHoras = diffEmMilissegundos / (1000 * 60 * 60)
+    await prisma.$transaction([
+      prisma.agendamento.delete({
+        where: { id_agendamento: idAgendamento }
+      }),
+      
+      prisma.agenda.update({
+        where: { id_agenda: agendamento.id_agenda },
+        data: { status: 'DISPONIVEL' }
+      })
+    ])
 
-    if (diffEmHoras < 24) {
-      return NextResponse.json(
-        { erro: "Cancelamentos só são permitidos com no mínimo 24 horas de antecedência." },
-        { status: 400 } // Bad Request
-      )
-    }
-
-    const agendaAtualizada = await prisma.agenda.update({
-      where: {
-        id_agenda: agendamento.id_agenda
-      },
-      data: {
-        status: 'CANCELADO'
-      }
-    })
-
-    return NextResponse.json({
-      sucesso: true,
-      mensagem: "Consulta cancelada com sucesso.",
-      agenda: agendaAtualizada
+    return NextResponse.json({ 
+      sucesso: true, 
+      mensagem: "Consulta cancelada e horário liberado para novos agendamentos."
     }, { status: 200 })
 
   } catch (error) {
     console.error("Erro ao cancelar agendamento:", error)
     return NextResponse.json(
-      { erro: "Erro interno ao processar o cancelamento." },
+      { erro: "Erro interno ao processar o cancelamento." }, 
       { status: 500 }
     )
   }

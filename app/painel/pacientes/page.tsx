@@ -113,9 +113,9 @@ export default function PacientesPage() {
                     pacientes.toSorted((a, b) => a.usuario.nome.localeCompare(b.usuario.nome)).map ((paciente: any) => (
                         <div  
                             key={paciente.id_paciente}
-                            className="group p-4 rounded-xl bg-card border border-border hover:border-border/80 hover:shadow-md transition-all duration-200"
+                            className="group p-4 mb-2 rounded-xl bg-card border border-border hover:border-border/80 hover:shadow-md transition-all duration-200"
                         >
-                        <div className="flex items-center space-x-4 flex-1">
+                        <div className="flex flex-col md:flex-row md:items-center gap-4">
                             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
                                 {paciente.usuario.nome.split(" ")[0].charAt(0).toUpperCase()}
                             </span>

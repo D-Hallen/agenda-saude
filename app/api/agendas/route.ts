@@ -93,8 +93,11 @@ export async function GET(req: NextRequest) {
     }
 
     if (novas) {
+      const dataReferencia = new Date();
+      dataReferencia.setHours(dataReferencia.getHours() - 3);
+
       whereClause.data_hora = {
-        gte: new Date(),
+        gte: dataReferencia,
       };
     }
 
