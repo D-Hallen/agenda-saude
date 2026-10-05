@@ -33,7 +33,7 @@ export interface EstatisticasHoje {
     atendimentosConcluidos: number;
 }
 
-export interface MedicoPlantao {
+export interface EspecialistaPlantao {
     id_especialista: string;
     nome: string;
     especialidade: string;
@@ -45,17 +45,17 @@ export interface PacienteFila {
     id_agendamento: string;
     hora: string; // Ex: "08:30"
     pacienteNome: string;
-    medicoNome: string;
+    especialistaNome: string;
     status: 'RESERVADO' | 'CONCLUIDO' | 'CANCELADO';
 }
 
 type Props = {
     estatisticas: EstatisticasHoje;
-    medicosPlantao: MedicoPlantao[];
+    especialistasPlantao: EspecialistaPlantao[];
     filaHoje: PacienteFila[];
 }
 
-export default function DashboardAdmin({ estatisticas, medicosPlantao, filaHoje }: Props) {
+export default function DashboardAdmin({ estatisticas, especialistasPlantao, filaHoje }: Props) {
     const [modalCadastroOpen, setModalCadastroOpen] = useState(false)
 
     // Calcula o progresso geral do dia
@@ -187,7 +187,7 @@ export default function DashboardAdmin({ estatisticas, medicosPlantao, filaHoje 
                                                 </div>
                                             </TableCell>
                                             <TableCell className="font-semibold">{paciente.pacienteNome}</TableCell>
-                                            <TableCell className="text-muted-foreground">{paciente.medicoNome}</TableCell>
+                                            <TableCell className="text-muted-foreground">{paciente.especialistaNome}</TableCell>
                                             <TableCell className="text-right">
                                                 {paciente.status === 'CONCLUIDO' ? (
                                                     <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
@@ -209,14 +209,14 @@ export default function DashboardAdmin({ estatisticas, medicosPlantao, filaHoje 
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Médicos Hoje</CardTitle>
+                        <CardTitle>Especialistas Hoje</CardTitle>
                         <CardDescription>Progresso das agendas individuais.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
-                        {medicosPlantao.length === 0 ? (
-                            <p className="text-sm text-muted-foreground text-center">Nenhum médico com agenda para hoje.</p>
+                        {especialistasPlantao.length === 0 ? (
+                            <p className="text-sm text-muted-foreground text-center">Nenhum especialista com agenda para hoje.</p>
                         ) : (
-                            medicosPlantao.map((medico) => {
+                            especialistasPlantao.map((medico) => {
                                 const progresso = medico.totalAgendados > 0
                                     ? Math.round((medico.atendidos / medico.totalAgendados) * 100)
                                     : 0;

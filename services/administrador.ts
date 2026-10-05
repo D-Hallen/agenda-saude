@@ -121,7 +121,7 @@ export async function buscarFilaDoDia() {
       id_agendamento: ag.id_agendamento,
       hora,
       pacienteNome: ag.paciente.usuario.nome,
-      medicoNome: ag.agenda.especialista.usuario.nome,
+      especialistaNome: ag.agenda.especialista.usuario.nome,
       status: ag.agenda.status as 'RESERVADO' | 'CONCLUIDO' | 'CANCELADO'
     }
   })

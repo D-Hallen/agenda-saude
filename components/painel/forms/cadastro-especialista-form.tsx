@@ -187,7 +187,7 @@ export function CadastroEspecialistaForm({ onSuccess, onClose }: { onSuccess: ()
           <></>
         )
       }
-      <div className="bg-background lg:w-1/2 p-6 rounded-lg shadow-lg" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+      <div className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto bg-background p-6 rounded-lg shadow-lg" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
         <div className="flex flex-row justify-between mb-2">
           <div>
             <h1 className="text-primary font-medium text-lg">Cadastrar Especialista</h1>

@@ -83,7 +83,7 @@ export default async function PainelPage() {
     ])
     return <DashboardAdmin
       estatisticas={estatisticas}
-      medicosPlantao={medicosPlantao}
+      especialistasPlantao={medicosPlantao}
       filaHoje={filaHoje}
     />
   }
