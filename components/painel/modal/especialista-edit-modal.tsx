@@ -47,7 +47,7 @@ const formatDate = (date: string) => {
 
 
 
-export function EspecialistaEditModal({ especialistaId, onClose }: { especialistaId: string, onClose: () => void }) {
+export function EspecialistaEditModal({ especialistaId, onClose, sidebar= false }: { especialistaId: string, onClose: () => void, sidebar: boolean }) {
 
     const [especialista, setEspecialista] = useState<any>(null)
     const [formData, setFormData] = useState({
@@ -106,7 +106,7 @@ export function EspecialistaEditModal({ especialistaId, onClose }: { especialist
     }
 
 
-    const fetchPaciente = async () => {
+    const fetchEspecialista = async () => {
         try {
             setLoading(true);
             const response = await fetch(`/api/especialistas/${especialistaId}`);
@@ -141,7 +141,7 @@ export function EspecialistaEditModal({ especialistaId, onClose }: { especialist
 
 
     useEffect(() => {
-        fetchPaciente();
+        fetchEspecialista();
     }, [especialistaId])
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -520,10 +520,12 @@ export function EspecialistaEditModal({ especialistaId, onClose }: { especialist
                     </Button>
 
                 </form>
-                <Button variant="destructive" size="lg" onClick={() => setDeleteDialogOpen(true)} className="mt-4 h-18 lg:h-11 w-full text-base">
-                    <Trash className="h-4 w-4" />
-                    Apagar Usuário
-                </Button>
+                {!sidebar && (
+                    <Button variant="destructive" size="lg" onClick={() => setDeleteDialogOpen(true)} className="mt-4 h-18 lg:h-11 w-full text-base">
+                        <Trash className="h-4 w-4" />
+                        Apagar Usuário
+                    </Button>
+                )}
             </div>
             <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
                 <AlertDialogContent>

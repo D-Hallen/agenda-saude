@@ -33,7 +33,7 @@ const formatDate = (date: string) => {
 
 
 
-export function AdministradorEditModal({ administradorId, onClose }: { administradorId: string, onClose: () => void }) {
+export function AdministradorEditModal({ administradorId, onClose, sidebar = false }: { administradorId: string, onClose: () => void, sidebar: boolean }) {
 
     const [administrador, setAdministrador] = useState<any>(null)
     const [formData, setFormData] = useState({
@@ -468,10 +468,12 @@ export function AdministradorEditModal({ administradorId, onClose }: { administr
                     </Button>
 
                 </form>
-                <Button variant="destructive" size="lg" onClick={() => setDeleteDialogOpen(true)} className="mt-4 h-18 lg:h-11 w-full text-base">
-                    <Trash className="h-4 w-4" />
-                    Apagar Usuário
-                </Button>
+                {!sidebar && (
+                    <Button variant="destructive" size="lg" onClick={() => setDeleteDialogOpen(true)} className="mt-4 h-18 lg:h-11 w-full text-base">
+                        <Trash className="h-4 w-4" />
+                        Apagar Usuário
+                    </Button>
+                )}
             </div>
             <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
                 <AlertDialogContent>

@@ -13,28 +13,30 @@ import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AgendaCalendarioCadastro } from '@/components/painel/forms/cadastro-agenda-modal';
 import { useRouter } from 'next/navigation';
+import { usePacientes } from '@/hooks/usePaciente';
+import { useEspecialistas } from '@/hooks/useEspecialista';
+import { useAgendas } from '@/hooks/useAgenda';
 
 function getChaveDataUTC(dataIso: string | Date) {
     const data = typeof dataIso === 'string' ? new Date(dataIso) : dataIso;
     return data.toLocaleDateString('en-CA', { timeZone: 'UTC' });
 }
 
-interface PacienteResponse { pacientes: Paciente[] }
-interface EspecialistaResponse { especialistas: Especialista[] }
-interface AgendasResponse { agendas: Agenda[] }
 
 export default function TelaDeAgendamentos() {
     const [diaSelecionado, setDiaSelecionado] = useState<Date | null>(null);
-    const [pacientes, setPacientes] = useState<PacienteResponse['pacientes']>([]);
-    const [especialistas, setEspecialistas] = useState<EspecialistaResponse['especialistas']>([]);
-    const [error, setError] = useState('');
-    const [agendas, setAgendas] = useState<AgendasResponse['agendas']>([]);
-    const [loading, setLoading] = useState(false);
+    
+    const {especialistas, loading: loadingEspecialistas, error: errorEspecialistas, refetch: refetchEspecialistas} = useEspecialistas(true);
+    const {agendas, loading: loadingAgendas, error: errorAgendas, refetch: refetchAgendas} = useAgendas()
+
     const [visualizacao, setVisualizacao] = useState<'mensal' | 'semanal'>('mensal')
     const [dataReferencia, setDataReferencia] = useState(new Date()) // Controla o mês/semana atual
     const [filtroEspecialista, setFiltroEspecialista] = useState<string>('todos')
     const [agendaModalOpen, setAgendaModalOpen] = useState(false)
+    
     const router = useRouter()
+    const loading = loadingEspecialistas || loadingAgendas ;
+    const error = errorEspecialistas || errorAgendas;
 
     const irParaAnterior = () => {
         if (visualizacao === 'mensal') {
@@ -56,80 +58,6 @@ export default function TelaDeAgendamentos() {
         setDataReferencia(new Date()) // Retorna pro dia/mês atual
     }
 
-    const fetchPacientes = async () => {
-        try {
-            setLoading(true)
-            const response = await fetch(`/api/pacientes?simples=true`)
-            if (!response.ok) {
-                throw new Error('Erro ao buscar pacientes')
-            }
-
-            const data: PacienteResponse = await response.json()
-            if (data) {
-                // console.log('Pacientes:', data.pacientes)
-                setPacientes(data.pacientes)
-            } else {
-                setPacientes([])
-            }
-        } catch (error: any) {
-            setError(error.message)
-            console.error('Erro ao buscar pacientes:', error)
-        } finally {
-            setLoading(false)
-        }
-    }
-
-    const fetchEspecialistas = async () => {
-        try {
-            setLoading(true)
-            const response = await fetch(`/api/especialistas?simples=true`)
-            if (!response.ok) {
-                throw new Error('Erro ao buscar especialistas')
-            }
-
-            const data: EspecialistaResponse = await response.json()
-            if (data) {
-                // console.log('Especialistas:', data.especialistas)
-                setEspecialistas(data.especialistas)
-            } else {
-                setEspecialistas([])
-            }
-        } catch (error: any) {
-            setError(error.message)
-            console.error('Erro ao buscar especialistas:', error)
-        } finally {
-            setLoading(false)
-        }
-    }
-
-    const fetchAgenda = async (especialista?: Especialista) => {
-        try {
-            setLoading(true)
-            const response = await fetch(`/api/agendas?${especialista ? "&id_especialista=" + especialista.id_especialista : ''}`)
-            if (!response.ok) {
-                throw new Error('Erro ao buscar agendas do especialista')
-            }
-
-            const data: AgendasResponse = await response.json()
-            if (data) {
-
-                setAgendas(data.agendas)
-            } else {
-                setAgendas([])
-            }
-        } catch (error: any) {
-            setError(error.message)
-            console.error('Erro ao buscar agendas do especialista:', error)
-        } finally {
-            setLoading(false)
-        }
-    }
-
-    useEffect(() => {
-        fetchPacientes()
-        fetchEspecialistas()
-        fetchAgenda()
-    }, [])
 
 
     const tituloCalendario = visualizacao === 'mensal'
@@ -160,14 +88,14 @@ export default function TelaDeAgendamentos() {
 
 
     return (
-        <div className="flex h-full flex-col space-y-6 p-6">
+        <div className="flex h-full flex-col space-y-6 md:p-6">
             {
                 agendaModalOpen && (
                     <AgendaCalendarioCadastro
                         onClose={() => setAgendaModalOpen(false)}
                         onSuccess={() => {
                             setAgendaModalOpen(false);
-                            fetchEspecialistas();
+                            refetchEspecialistas();
                         }
                         }
                         especialistas={especialistas}
@@ -196,7 +124,7 @@ export default function TelaDeAgendamentos() {
                 </div>
 
                 {/* Lado Direito: Filtros e Tabs */}
-                <div className="flex items-center gap-4">
+                <div className="md:flex items-center gap-4">
                     < Button type="button" variant="default" onClick={() => setAgendaModalOpen(true)
                     }>
                         <Calendar />
@@ -275,7 +203,7 @@ export default function TelaDeAgendamentos() {
                         <AgendaDiaria
                             diaSelecionado={diaSelecionado}
                             agendas={agendasDoDiaSelecionado}
-                            onAtualizar={() => fetchAgenda()}
+                            onAtualizar={() => refetchAgendas()}
                         />
                     )}
                 </SheetContent>

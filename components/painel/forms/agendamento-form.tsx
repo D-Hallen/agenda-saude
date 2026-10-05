@@ -302,7 +302,7 @@ export function AgendamentoForm({ especialistaIdUrl, agendaIdUrl }: Props) {
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {pacientes.map((e) => (
+              {pacientes.toSorted((a, b) => a.usuario.nome.localeCompare(b.usuario.nome)).map((e) => (
                 // O value transporta apenas a string única
                 <SelectItem key={e.id_paciente} value={e.id_paciente}>
                   {e.usuario.nome} - {maskCPF(e.usuario.cpf)}
@@ -393,32 +393,6 @@ export function AgendamentoForm({ especialistaIdUrl, agendaIdUrl }: Props) {
           </Select>
         )}
       </Field>
-
-
-      {/* <Field id="agenda" label="Horários da Agenda Disponíveis" required>
-        {(fieldProps) => (
-          <Select
-            value={formData.agenda?.id_agenda || ""}
-            onValueChange={handleAgenda}
-          >
-            <SelectTrigger id="agenda" className="w-full">
-              <SelectValue placeholder="Selecione o horário da consulta">
-                {formData.agenda
-                  ? `${convertDateTime(formData.agenda?.data_hora)}`
-                  : "Selecione o horário da consulta"}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {agendas.map((e) => (
-                // O value transporta apenas a string única
-                <SelectItem key={e.id_agenda} value={e.id_agenda}>
-                  {convertDateTime(e.data_hora)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-      </Field> */}
 
 
       {erro && (

@@ -17,6 +17,8 @@ import { cn } from '@/lib/utils'
 import { useAuth } from '../../contexts/AuthContext'
 import { usePathname } from 'next/navigation';
 import { PacienteEditModal } from './modal/paciente-edit-modal';
+import { EspecialistaEditModal } from './modal/especialista-edit-modal';
+import { AdministradorEditModal } from './modal/administrador-edit-modal';
 
 
 const navItems = [
@@ -61,6 +63,29 @@ export function Sidebar({
             onClose={() => {
               setModalOpen(false)
             }}
+            sidebar = {true}
+          />
+        )
+      }
+      {
+        modalOpen && user?.tipo_usuario === "ESPECIALISTA" && (
+          <EspecialistaEditModal
+            especialistaId={user.roleId}
+            onClose={() => {
+              setModalOpen(false)
+            }}
+            sidebar= {true}
+          />
+        )
+      }
+      {
+        modalOpen && user?.tipo_usuario === "ADMINISTRADOR" && (
+          <AdministradorEditModal
+            administradorId={user.roleId}
+            onClose={() => {
+              setModalOpen(false)
+            }}
+            sidebar={true}
           />
         )
       }

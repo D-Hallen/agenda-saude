@@ -3,59 +3,29 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ClipboardPlus, Edit, Loader, PersonStanding, Plus, PlusCircle, Search, User } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CadastroEspecialistaForm } from "@/components/painel/forms/cadastro-especialista-form";
 import { EspecialistaEditModal } from "@/components/painel/modal/especialista-edit-modal";
-import { Especialista } from "@/lib/utils";
+import { useEspecialistas } from "@/hooks/useEspecialista";
+import { useDebounce } from "@/hooks/useDebounce";
 
-interface EspecialistaResponse {
-    especialistas: []
-}
 
 export default function EspecialistasPage() {
-    const [especialistas, setEspecialistas] = useState<Especialista[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<String | null>(null);
-    const [page, setPage] = useState(1);
     const [searchTerm, setSearchTerm] = useState('');
+    const searchTimer = useDebounce(searchTerm, 1000)
+
+    const {especialistas, loading, refetch, error} = useEspecialistas(false, searchTimer)
+
     const [modalEditOpen, setModalEditOpen] = useState(false);
     const [modalCadastroOpen, setModalCadastroOpen] = useState(false);
     const [selectedEspecialista, setSelectedEspecialista] = useState(null);
 
 
     const handleEditespecialista = (especialista: any) => {
-        // Lógica para editar o especialista com o ID fornecido
         setSelectedEspecialista(especialista.id_especialista);
         setModalEditOpen(true);
     };
 
-    const fetchEspecialistas = async (pageNum: number = page, search: string = searchTerm) => {
-        try {
-            setLoading(true)
-            const params = new URLSearchParams({ page: pageNum.toString(), search });
-            if (search) params.append('nome', search);
-            const response = await fetch(`/api/especialistas?${params.toString()}`)
-            if (!response.ok) {
-                throw new Error('Erro ao buscar especialistas')
-            }
-
-            const data: EspecialistaResponse = await response.json()
-            if (data) {
-                // console.log('Especialistas:', data.especialistas)
-                setEspecialistas(data.especialistas)
-            } else {
-                setEspecialistas([])
-            }
-        } catch (error: any) {
-            setError(error.message)
-            console.error('Erro ao buscar especialistas:', error)
-        } finally {
-            setLoading(false)
-        }
-    }
-    useEffect(() => {
-        fetchEspecialistas()
-    }, [])
     return (
         <div>
             {
@@ -64,7 +34,7 @@ export default function EspecialistasPage() {
                         especialistaId={selectedEspecialista}
                         onClose={() => {
                             setModalEditOpen(false)
-                            fetchEspecialistas(1, searchTerm);
+                            refetch();
                         }}
                     />
                 )
@@ -75,7 +45,7 @@ export default function EspecialistasPage() {
                         onClose={() => setModalCadastroOpen(false)}
                         onSuccess={() => {
                             setModalCadastroOpen(false);
-                            fetchEspecialistas(1, searchTerm); // Atualiza a lista de especialistas após o cadastro
+                            refetch();
                         }}
                     />
                 )
@@ -88,10 +58,10 @@ export default function EspecialistasPage() {
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="mb-4 p-2 border h-12 border-gray-300 rounded"
                     onKeyDown={(e) => {
-                        e.key === 'Enter' && fetchEspecialistas(1, searchTerm)
+                        e.key === 'Enter' && refetch();
                     }}
                 />
-                <Button onClick={() => fetchEspecialistas(1, searchTerm)} size="icon-lg" className="ml-4 h-12 w-12 rounded-full">
+                <Button onClick={() => refetch()} size="icon-lg" className="hidden md:flex ml-4 h-12 w-12 rounded-full" aria-label="Pesquisar Especialistas">
                     <Search />
                 </Button>
                 <Button onClick={() => setModalCadastroOpen(true)} size="icon-lg" className="ml-4 h-12 w-fit px-4 rounded-full bg-primary text-primary-foreground text-lg hover:bg-primary/90 transition-all duration-200">

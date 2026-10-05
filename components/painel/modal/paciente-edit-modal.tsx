@@ -26,7 +26,7 @@ const formatDate = (date: string) => {
 
 
 
-export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string, onClose: () => void }) {
+export function PacienteEditModal({ pacienteId, onClose, sidebar = false }: { pacienteId: string, onClose: () => void, sidebar : boolean }) {
 
     const [paciente, setPaciente] = useState<any>(null)
     const [formData, setFormData] = useState({
@@ -451,10 +451,12 @@ export function PacienteEditModal({ pacienteId, onClose }: { pacienteId: string,
                     </Button>
 
                 </form>
-                <Button variant="destructive" size="lg" onClick={() => setDeleteDialogOpen(true)} className="mt-4 h-18 lg:h-11 w-full text-base">
-                    <Trash className="h-4 w-4" />
-                    Apagar Usuário
-                </Button>
+                {!sidebar && (
+                    <Button variant="destructive" size="lg" onClick={() => setDeleteDialogOpen(true)} className="mt-4 h-18 lg:h-11 w-full text-base">
+                        <Trash className="h-4 w-4" />
+                        Apagar Usuário
+                    </Button>
+                )}
             </div>
             <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
                 <AlertDialogContent>

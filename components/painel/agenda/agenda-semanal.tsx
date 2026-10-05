@@ -27,7 +27,7 @@ export function AgendaSemanal({ dataReferencia, agendas, onSelecionarHorario }: 
     end: endOfWeek(dataReferencia, { weekStartsOn: 1 }),
   }).filter((dia) => {
     const diaDaSemana = dia.getDay();
-    return diaDaSemana !== 0 && diaDaSemana !== 6; 
+    return diaDaSemana !== 0 && diaDaSemana !== 6;
   });
 
   const hoje = new Date();
@@ -55,9 +55,10 @@ export function AgendaSemanal({ dataReferencia, agendas, onSelecionarHorario }: 
       <div className="grid grid-cols-5 flex-1">
         {diasDaSemana.map((dia) => {
           const chaveDia = getChaveDataUTC(dia);
-          
+
           // Filtra vagas deste dia específico
           const vagasDoDia = agendas
+            .filter((a) => getChaveDataUTC(a.data_hora) === chaveDia)
             .sort((a, b) => new Date(a.data_hora).getTime() - new Date(b.data_hora).getTime()); // Ordena cronologicamente
 
           return (
@@ -67,7 +68,7 @@ export function AgendaSemanal({ dataReferencia, agendas, onSelecionarHorario }: 
               ) : (
                 vagasDoDia.map((vaga) => {
                   const isDisponivel = vaga.status === 'DISPONIVEL';
-                  
+
                   return (
                     <button
                       key={vaga.id_agenda}
@@ -75,7 +76,7 @@ export function AgendaSemanal({ dataReferencia, agendas, onSelecionarHorario }: 
                       onClick={() => isDisponivel && onSelecionarHorario(vaga.id_agenda)}
                       className={cn(
                         "flex w-full items-center justify-center rounded border px-2 py-1.5 text-xs font-medium transition-colors",
-                        isDisponivel 
+                        isDisponivel
                           ? "border-primary/30 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"
                           : "cursor-not-allowed border-muted bg-muted text-muted-foreground line-through opacity-60"
                       )}

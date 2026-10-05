@@ -66,6 +66,7 @@ export default function AdministradoresPage() {
                             setModalEditOpen(false)
                             fetchAdministradores(1, searchTerm);
                         }}
+                        sidebar={false}
                     />
                 )
             }
@@ -91,7 +92,7 @@ export default function AdministradoresPage() {
                         e.key === 'Enter' && fetchAdministradores(1, searchTerm)
                     }}
                 />
-                <Button onClick={() => fetchAdministradores(1, searchTerm)} size="icon-lg" className="ml-4 h-12 w-12 rounded-full">
+                <Button onClick={() => fetchAdministradores(1, searchTerm)} size="icon-lg" className="hidden md:flex ml-4 h-12 w-12 rounded-full" aria-label="Pesquisar Administradores">
                     <Search />
                 </Button>
                 <Button onClick={() => setModalCadastroOpen(true)} size="icon-lg" className="ml-4 h-12 w-fit px-4 rounded-full bg-primary text-primary-foreground text-lg hover:bg-primary/90 transition-all duration-200">
