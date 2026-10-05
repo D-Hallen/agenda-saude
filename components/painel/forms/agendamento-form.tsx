@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2, LogIn } from 'lucide-react';
+import { CalendarCheck, Loader2, LogIn } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -403,8 +403,8 @@ export function AgendamentoForm({ especialistaIdUrl, agendaIdUrl }: Props) {
 
 
       <Button type="submit" size="lg" className="h-18 lg:h-11 w-full text-base">
-        <LogIn className="size-5" />
-        Cadastrar
+        <CalendarCheck className="size-5" />
+        Agendar Consulta
       </Button>
 
       <AlertDialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>
