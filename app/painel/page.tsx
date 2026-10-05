@@ -12,7 +12,7 @@ import DashboardEspecialista from '@/components/painel/dashboard/dashboard-espec
 
 // Componentes Visuais (Front-end)
 
-
+const normalizarDataHora = (dataHora: Date | string) => new Date(dataHora).toISOString();
 
 export default async function PainelPage() {
   // 1. Identifica o usuário via Middleware
@@ -38,12 +38,24 @@ export default async function PainelPage() {
       buscarHistoricoPaciente(paciente.id_paciente)
     ])
 
+    const proximaConsultaNormalizada = proximaConsulta
+      ? {
+          ...proximaConsulta,
+          data_hora: normalizarDataHora(proximaConsulta.data_hora)
+        }
+      : null
+
+    const historicoNormalizado = historico?.map((consulta) => ({
+      ...consulta,
+      data_hora: normalizarDataHora(consulta.data_hora)
+    })) ?? []
+
     // Renderiza a tela do paciente passando os dados como Props
     return (
       <DashboardPaciente
         nomePaciente={paciente.usuario.nome}
-        proximaConsulta={proximaConsulta}
-        historico={historico}
+        proximaConsulta={proximaConsultaNormalizada}
+        historico={historicoNormalizado}
       />
     )
   }

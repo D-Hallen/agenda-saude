@@ -1,9 +1,18 @@
 'use client'
 
+import { Suspense } from 'react'
 import { AgendamentoForm } from "@/components/painel/forms/agendamento-form";
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 
 export default function AgendarPage() {
+  return (
+    <Suspense fallback={<div className="px-4 py-8 text-center text-muted-foreground">Carregando formulário...</div>}>
+      <AgendarConteudo />
+    </Suspense>
+  )
+}
+
+function AgendarConteudo() {
   const searchParams = useSearchParams()
   const especialistaIdUrl = searchParams.get('especialista')
   const agendaIdUrl = searchParams.get('agenda')

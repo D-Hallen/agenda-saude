@@ -6,28 +6,34 @@ import { z } from "zod";
 import { Sexo, Conselho, CargoAdmin } from "@prisma/client";
 
 
+const sexoEnum = Object.values(Sexo) as [Sexo, ...Sexo[]];
+const conselhoEnum = Object.values(Conselho) as [Conselho, ...Conselho[]];
+const cargoAdminEnum = Object.values(CargoAdmin) as [CargoAdmin, ...CargoAdmin[]];
+
 const registerSchema = z.object({
   // Dados Base
   nome: z.string().min(3, "O nome deve ter no mínimo 3 caracteres").trim(),
-  sexo: z.nativeEnum(Sexo, { errorMap: () => ({ message: "Sexo inválido" }) }),
+  sexo: z.enum(sexoEnum),
   cpf: z.string().transform((val) => val.replace(/\D/g, "")).refine((val) => val.length === 11, "CPF deve conter 11 dígitos"),
   cep: z.string().transform((val) => val.replace(/\D/g, "")).refine((val) => val.length === 8, "CEP deve conter 8 dígitos"),
   rua: z.string().min(1, "Rua é obrigatória").trim(),
   bairro: z.string().min(1, "Bairro é obrigatório").trim(),
   cidade: z.string().min(1, "Cidade é obrigatória").trim(),
   numero: z.string().min(1, "Número é obrigatório").trim(),
-  
+
   // Correção: Mantendo a coerção nativa para evitar "Invalid Date"
-  data_nascimento: z.coerce.date({ errorMap: () => ({ message: "Data de nascimento inválida." }) }),
+  data_nascimento: z.coerce.date({
+    error: "Data de nascimento inválida ou não informada.",
+  }),
   telefone: z.string().transform((val) => val.replace(/\D/g, "")).optional(),
   senha: z.string().min(8, "A senha deve conter no mínimo 8 caracteres"),
 
   // Campos Específicos Opcionais
   cartao_sus: z.string().optional(),
-  conselho: z.nativeEnum(Conselho).optional(),
+  conselho: z.enum(conselhoEnum).optional(),
   numero_registro: z.string().optional(),
   especialidade: z.string().optional(),
-  cargo: z.nativeEnum(CargoAdmin).optional(),
+  cargo: z.enum(cargoAdminEnum).optional(),
 });
 
 export async function POST(req: NextRequest) {

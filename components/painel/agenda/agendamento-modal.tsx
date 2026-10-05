@@ -27,13 +27,14 @@ type Props = {
   onStatusChange: (idAgenda: string, novoStatus: string) => void
 }
 
+type DetalheAgendamento = NonNullable<Awaited<ReturnType<typeof carregarDetalhesAgendamento>>>
 
 export function ModalDetalhesAgendamento({ isOpen, onClose, agendaSelecionada, onStatusChange }: Props) {
   const [analise, setAnalise] = useState('')
   const [resultados, setResultados] = useState('')
   const [loading, setLoading] = useState(false)
   const [erro, setErro] = useState('')
-  const [agendamentoSelecionado, setAgendamentoSelecionado] = useState<Agendamento | null>(null)
+  const [agendamentoSelecionado, setAgendamentoSelecionado] = useState<DetalheAgendamento | null>(null)
   const [cancelarDialogOpen, setCancelarDialogOpen] = useState(false)
 
   useEffect(() => {
@@ -197,7 +198,7 @@ export function ModalDetalhesAgendamento({ isOpen, onClose, agendaSelecionada, o
             </div>
             <div>
               <Label className="text-xs text-muted-foreground">Cartão SUS</Label>
-              <p className="text-sm">{maskCartaoSus(agendamentoSelecionado.paciente.cartao_sus)}</p>
+              <p className="text-sm">{agendamentoSelecionado.paciente.cartao_sus ? maskCartaoSus(agendamentoSelecionado.paciente.cartao_sus) : 'Não informado'}</p>
             </div>
           </div>
 

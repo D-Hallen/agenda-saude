@@ -6,7 +6,7 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const nome = searchParams.get("nome");
 
-    const whereClause = {};
+    const whereClause: { usuario?: { nome: { contains: string; mode: "insensitive" } } } = {};
     if (nome) {
       whereClause.usuario = {
         nome: {

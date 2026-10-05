@@ -49,7 +49,7 @@ export async function buscarHistoricoPaciente(idPaciente: string) {
       agenda: {
         include: {
           especialista: {
-            select: { especialidade: true, id_especialista: true, usuario: { select: { nome: true, sexo:true } } }
+            select: { especialidade: true, id_especialista: true, conselho: true, numero_registro: true, usuario: { select: { nome: true, sexo:true } } }
           }
         }
       }

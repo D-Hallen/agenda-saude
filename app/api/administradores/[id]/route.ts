@@ -34,7 +34,7 @@ export async function PATCH(
     const adminAtualizado = await prisma.administrador.update({
       where: { id_administrador: id },
       data: {
-        cargoAdmin: cargoAdmin,
+        cargo: cargoAdmin,
         usuario: {
           update: dadosUsuario,
         },

@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { CalendarDays, Clock3, Save, UserRound, X } from 'lucide-react'
 
-import type { Agendamento, AgendamentoStatus } from '@/lib/agenda'
+import type { Agendamento, AgendamentoStatus } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -64,7 +64,7 @@ export function AgendamentoEditor({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5 sm:col-span-2"><Label htmlFor="paciente-editor">Paciente</Label><Input id="paciente-editor" value={nome} onChange={(e) => setNome(e.target.value)} required /></div>
             <div className="flex flex-col gap-1.5"><Label htmlFor="sus-editor">Cartão SUS</Label><Input id="sus-editor" value={cartaoSus} onChange={(e) => setCartaoSus(e.target.value)} inputMode="numeric" /></div>
-            <div className="flex flex-col gap-1.5"><Label htmlFor="status-editor">Status</Label><Select id="status-editor" value={status} onChange={(e) => setStatus(e.target.value as AgendamentoStatus)}><option value="RESERVADO">Reservado</option><option value="DISPONIVEL">Disponível</option><option value="CONCLUIDO">Concluido</option></Select></div>
+            <div className="flex flex-col gap-1.5"><Label htmlFor="status-editor">Status</Label><Select id="status-editor" value={status} onValueChange={(value) => setStatus(value as AgendamentoStatus)}><option value="RESERVADO">Reservado</option><option value="DISPONIVEL">Disponível</option><option value="CONCLUIDO">Concluido</option><option value="CANCELADO">Cancelado</option></Select></div>
             <div className="flex flex-col gap-1.5 sm:col-span-2"><Label htmlFor="observacao-editor">Observações</Label><textarea id="observacao-editor" value={observacao} onChange={(e) => setObservacao(e.target.value)} placeholder="Adicione uma observação para a equipe da UBS" className="min-h-24 rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/40" /></div>
           </div>
 

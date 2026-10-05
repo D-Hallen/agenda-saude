@@ -44,12 +44,12 @@ export interface Agenda {
     id_agendamento: string;
     data_solicitacao: string | Date
     paciente: {
-      cartao_sus: string;
+      cartao_sus: string | null;
       usuario: {
         nome: string;
       };
     };
-  };
+  } | null;
 }
 export interface Agendamento {
   id_agendamento: string
